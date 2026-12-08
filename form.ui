@@ -728,20 +728,25 @@
             <string>TextLabel</string>
            </property>
           </widget>
-          <widget class="QLabel" name="label_4">
+          <widget class="QPushButton" name="pushButton">
            <property name="geometry">
             <rect>
              <x>20</x>
-             <y>40</y>
-             <width>331</width>
-             <height>41</height>
+             <y>50</y>
+             <width>341</width>
+             <height>26</height>
             </rect>
            </property>
-           <property name="text">
-            <string>TextLabel</string>
+           <property name="font">
+            <font>
+             <bold>true</bold>
+            </font>
            </property>
-           <property name="alignment">
-            <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>
+           <property name="autoFillBackground">
+            <bool>true</bool>
+           </property>
+           <property name="text">
+            <string>Add</string>
            </property>
           </widget>
          </widget>

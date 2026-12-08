@@ -1,0 +1,21 @@
+{
+    "Fonts": {
+        "title": "Select Font Files",
+        "ext": "Font Files (*.ttf *.otf *.woff *.woff2);;"
+    }, 
+    "Colors": {
+
+    }, 
+    "Logos": {
+        "title": "Select Logo Files",
+        "ext": "Logo Files (*.png *.ico *.jpg *.jpeg *.webp *.svg *.ai);;"
+    }, 
+    "Icons": {
+        "title": "Select Icon Files",
+        "ext": "Icon Files (*.png *.ico *.jpg *.jpeg *.webp *.svg *.ai);;"
+    }, 
+    "Graphic": {
+        "title": "Select Graphics",
+        "ext": "Graphics (*.png *.ico *.jpg *.jpeg *.webp *.svg *.ai);;"
+    }
+}

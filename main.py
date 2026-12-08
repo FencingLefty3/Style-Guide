@@ -7,15 +7,21 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel,
-    QMainWindow, QMenu, QMenuBar, QScrollArea,
-    QSizePolicy, QSpacerItem, QStatusBar, QWidget, QDialog,
-    QDialogButtonBox)
+    QHBoxLayout, QMainWindow, QMenu, QMenuBar, QScrollArea, QFileDialog,
+    QSizePolicy, QSpacerItem, QStatusBar, QWidget, QPushButton, QDialog,
+    QDialogButtonBox, QVBoxLayout, QListWidget, QListWidgetItem)
 
+import json
 import sys
 from pathlib import Path
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QGridLayout, QSpacerItem, QSizePolicy
 )
+
+with (Path(__file__).resolve().parent / "file_paths.json").open(
+    "r", encoding="utf-8"
+) as f:
+    CARD_TYPES = json.load(f)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -265,7 +271,34 @@ class Ui_MainWindow(object):
 class MultiChoiceDialog(QDialog):
 
     def __init__(self, title, prompt, items, parent=None):
-        super()
+        super().__init__(parent)
+        self.setWindowTitle(title)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(prompt))
+
+        self.list_widget = QListWidget()
+        for text in items:
+            item = QListWidgetItem(text)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            self.list_widget.addItem(item)
+        layout.addWidget(self.list_widget)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+    def selected_items(self):
+        return [
+                self.list_widget.item(i).text()
+                for i in range(self.list_widget.count())
+                if self.list_widget.item(i).checkState() == Qt.CheckState.Checked
+        ]
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -276,16 +309,44 @@ class MainWindow(QMainWindow):
         self.ui.actionNew_Field.triggered.connect(self.newFrame)
         self.ui.actionExit.triggered.connect(self.close)
 
+    def addFile(self, card, card_type):
+        if card_type == "Colors":
+                print("Selection canceled.")
+                return
+
+        card_type_config = CARD_TYPES[card_type]
+        file_paths, _ = QFileDialog.getOpenFileNames(
+                card,
+                card_type_config["title"],
+                "",
+                f'{card_type_config["ext"]}All Files (*)',
+        )
+
+        if file_paths:
+                self.selected_files = file_paths
+                print(self.selected_files)
+                print(f"Successfully selected {len(file_paths)} file(s):\n")
+                for path in file_paths:
+                    print(f"• {path}")
+        else:
+                print("Selection canceled.")
+
     def newFrame(self):
-        print("test", flush=True)
         self.statusBar().showMessage("New clicked", 3000)
 
         options = ["Fonts", "Colors", "Logos", "Icons", "Graphic"]
 
         dialog = MultiChoiceDialog(
-            
+            "Select Field Type", "Choose Field Type:", options, self
         )
 
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            chosen = dialog.selected_items()
+
+            if not chosen:
+                return
+        else:
+            return
 
 
         parent = self.ui.scrollAreaWidgetContents
@@ -297,16 +358,39 @@ class MainWindow(QMainWindow):
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
 
-        title = QLabel("New Field", card)
+        title = QLabel(str(chosen[0]), card)
         title.setGeometry(QRect(10, 10, 131, 21))
         title_font = QFont()
         title_font.setPointSize(12)
         title_font.setBold(True)
         title.setFont(title_font)
 
-        body = QLabel("Description", card)
-        body.setGeometry(QRect(20, 40, 331, 41))
-        body.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        add = QPushButton("Add", card)
+        add.setFixedSize(341, 26)
+        add.setFont(title_font)
+        add.setStyleSheet("""
+        QPushButton {
+                text-align: center;
+                color: white;
+                background-color: #9ea8ad;
+                border-radius: 4px;
+        }
+        QPushButton:hover { background-color: #b7c2c7; }
+        """)
+        add.clicked.connect(lambda _checked=False: self.addFile(card, chosen[0]))
+
+        button_row = QHBoxLayout()
+        button_row.setContentsMargins(0, 0, 0, 0)
+        button_row.addStretch()
+        button_row.addWidget(add)
+        button_row.addStretch()
+
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setSpacing(0)
+        card_layout.addSpacing(49)
+        card_layout.addLayout(button_row)
+        card_layout.addStretch()
 
         # next free slot in a 2-column grid
         n = getattr(self, "_card_count", 0)
@@ -315,7 +399,6 @@ class MainWindow(QMainWindow):
 
 
 if __name__ == "__main__":
-    print("hello world")
     app = QApplication(sys.argv)
     window = MainWindow()
     icon_path = Path(__file__).resolve().parent / "Logo.ico"

@@ -16,10 +16,10 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QIcon, QImage, QKeySequence, QLinearGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel,
-    QMainWindow, QMenu, QMenuBar, QPushButton,
-    QScrollArea, QSizePolicy, QSpacerItem, QStatusBar,
-    QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout,
+    QLabel, QMainWindow, QMenu, QMenuBar,
+    QPushButton, QScrollArea, QSizePolicy, QSpacerItem,
+    QStatusBar, QVBoxLayout, QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -151,29 +151,28 @@ class Ui_MainWindow(object):
         self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 782, 528))
         self.gridLayout_2 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_2.setObjectName(u"gridLayout_2")
-        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_2.addItem(self.verticalSpacer, 2, 0, 1, 1)
-
-        self.frame = QFrame(self.scrollAreaWidgetContents)
-        self.frame.setObjectName(u"frame")
-        self.frame.setMinimumSize(QSize(371, 100))
-        self.frame.setMaximumSize(QSize(500, 100))
-        self.frame.setFrameShape(QFrame.Shape.StyledPanel)
-        self.frame.setFrameShadow(QFrame.Shadow.Raised)
-        self.label = QLabel(self.frame)
-        self.label.setObjectName(u"label")
-        self.label.setGeometry(QRect(10, 10, 131, 21))
+        self.frame_2 = QFrame(self.scrollAreaWidgetContents)
+        self.frame_2.setObjectName(u"frame_2")
+        self.frame_2.setMinimumSize(QSize(371, 100))
+        self.frame_2.setMaximumSize(QSize(500, 100))
+        self.frame_2.setFrameShape(QFrame.Shape.StyledPanel)
+        self.frame_2.setFrameShadow(QFrame.Shadow.Raised)
+        self.label_3 = QLabel(self.frame_2)
+        self.label_3.setObjectName(u"label_3")
+        self.label_3.setGeometry(QRect(10, 10, 131, 21))
         font = QFont()
         font.setPointSize(12)
         font.setBold(True)
-        self.label.setFont(font)
-        self.label_2 = QLabel(self.frame)
-        self.label_2.setObjectName(u"label_2")
-        self.label_2.setGeometry(QRect(20, 40, 331, 41))
-        self.label_2.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop)
+        self.label_3.setFont(font)
+        self.pushButton = QPushButton(self.frame_2)
+        self.pushButton.setObjectName(u"pushButton")
+        self.pushButton.setGeometry(QRect(20, 50, 341, 26))
+        font1 = QFont()
+        font1.setBold(True)
+        self.pushButton.setFont(font1)
+        self.pushButton.setAutoFillBackground(True)
 
-        self.gridLayout_2.addWidget(self.frame, 0, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_2, 1, 0, 1, 1)
 
         self.frame_3 = QFrame(self.scrollAreaWidgetContents)
         self.frame_3.setObjectName(u"frame_3")
@@ -190,7 +189,28 @@ class Ui_MainWindow(object):
         self.label_10.setGeometry(QRect(20, 40, 331, 41))
         self.label_10.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop)
 
-        self.gridLayout_2.addWidget(self.frame_3, 0, 1, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_3, 0, 2, 1, 1)
+
+        self.frame = QFrame(self.scrollAreaWidgetContents)
+        self.frame.setObjectName(u"frame")
+        self.frame.setMinimumSize(QSize(371, 100))
+        self.frame.setMaximumSize(QSize(500, 100))
+        self.frame.setFrameShape(QFrame.Shape.StyledPanel)
+        self.frame.setFrameShadow(QFrame.Shadow.Raised)
+        self.label = QLabel(self.frame)
+        self.label.setObjectName(u"label")
+        self.label.setGeometry(QRect(10, 10, 131, 21))
+        self.label.setFont(font)
+        self.label_2 = QLabel(self.frame)
+        self.label_2.setObjectName(u"label_2")
+        self.label_2.setGeometry(QRect(20, 40, 331, 41))
+        self.label_2.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop)
+
+        self.gridLayout_2.addWidget(self.frame, 0, 0, 1, 1)
+
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_2.addItem(self.verticalSpacer, 4, 0, 1, 1)
 
         self.frame_4 = QFrame(self.scrollAreaWidgetContents)
         self.frame_4.setObjectName(u"frame_4")
@@ -198,36 +218,55 @@ class Ui_MainWindow(object):
         self.frame_4.setMaximumSize(QSize(500, 100))
         self.frame_4.setFrameShape(QFrame.Shape.StyledPanel)
         self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
-        self.label_11 = QLabel(self.frame_4)
-        self.label_11.setObjectName(u"label_11")
-        self.label_11.setGeometry(QRect(10, 10, 131, 21))
-        self.label_11.setFont(font)
-        self.label_12 = QLabel(self.frame_4)
-        self.label_12.setObjectName(u"label_12")
-        self.label_12.setGeometry(QRect(10, 40, 341, 41))
-        self.label_12.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop)
 
-        self.gridLayout_2.addWidget(self.frame_4, 1, 1, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_4, 1, 2, 1, 1)
 
-        self.frame_2 = QFrame(self.scrollAreaWidgetContents)
-        self.frame_2.setObjectName(u"frame_2")
-        self.frame_2.setMinimumSize(QSize(371, 100))
-        self.frame_2.setMaximumSize(QSize(500, 100))
-        self.frame_2.setFrameShape(QFrame.Shape.StyledPanel)
-        self.frame_2.setFrameShadow(QFrame.Shadow.Raised)
-        self.label_3 = QLabel(self.frame_2)
-        self.label_3.setObjectName(u"label_3")
-        self.label_3.setGeometry(QRect(10, 10, 131, 21))
-        self.label_3.setFont(font)
-        self.pushButton = QPushButton(self.frame_2)
-        self.pushButton.setObjectName(u"pushButton")
-        self.pushButton.setGeometry(QRect(20, 50, 341, 26))
-        font1 = QFont()
-        font1.setBold(True)
-        self.pushButton.setFont(font1)
-        self.pushButton.setAutoFillBackground(True)
+        self.frame_hello = QFrame(self.scrollAreaWidgetContents)
+        self.frame_hello.setObjectName(u"frame_hello")
+        self.frame_hello.setMinimumSize(QSize(371, 100))
+        self.frame_hello.setMaximumSize(QSize(500, 100))
+        self.frame_hello.setFrameShape(QFrame.Shape.StyledPanel)
+        self.frame_hello.setFrameShadow(QFrame.Shadow.Raised)
+        self.verticalLayoutWidget = QWidget(self.frame_hello)
+        self.verticalLayoutWidget.setObjectName(u"verticalLayoutWidget")
+        self.verticalLayoutWidget.setGeometry(QRect(0, 0, 381, 101))
+        self.verticalLayout = QVBoxLayout(self.verticalLayoutWidget)
+        self.verticalLayout.setObjectName(u"verticalLayout")
+        self.verticalLayout.setContentsMargins(15, 0, 15, 0)
+        self.label_hello = QLabel(self.verticalLayoutWidget)
+        self.label_hello.setObjectName(u"label_hello")
+        self.label_hello.setFont(font)
+        self.label_hello.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.gridLayout_2.addWidget(self.frame_2, 1, 0, 1, 1)
+        self.verticalLayout.addWidget(self.label_hello)
+
+        self.horizontalLayout = QHBoxLayout()
+        self.horizontalLayout.setObjectName(u"horizontalLayout")
+        self.horizontalLayout.setContentsMargins(0, -1, 0, -1)
+        self.pushButton_load = QPushButton(self.verticalLayoutWidget)
+        self.pushButton_load.setObjectName(u"pushButton_load")
+        self.pushButton_load.setFont(font1)
+        self.pushButton_load.setAutoFillBackground(True)
+
+        self.horizontalLayout.addWidget(self.pushButton_load)
+
+        self.pushButton_new = QPushButton(self.verticalLayoutWidget)
+        self.pushButton_new.setObjectName(u"pushButton_new")
+        self.pushButton_new.setFont(font1)
+        self.pushButton_new.setAutoFillBackground(True)
+
+        self.horizontalLayout.addWidget(self.pushButton_new)
+
+
+        self.verticalLayout.addLayout(self.horizontalLayout)
+
+        self.helloDes_label = QLabel(self.verticalLayoutWidget)
+        self.helloDes_label.setObjectName(u"helloDes_label")
+
+        self.verticalLayout.addWidget(self.helloDes_label)
+
+
+        self.gridLayout_2.addWidget(self.frame_hello, 2, 0, 1, 1)
 
         self.scrollArea.setWidget(self.scrollAreaWidgetContents)
 
@@ -330,14 +369,16 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionSaveAs.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+Shift+S", None))
 #endif // QT_CONFIG(shortcut)
-        self.label.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
-        self.label_2.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
-        self.label_9.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
-        self.label_10.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
-        self.label_11.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
-        self.label_12.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
         self.label_3.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
         self.pushButton.setText(QCoreApplication.translate("MainWindow", u"Add", None))
+        self.label_9.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
+        self.label_10.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
+        self.label.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
+        self.label_2.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
+        self.label_hello.setText(QCoreApplication.translate("MainWindow", u"Hello!", None))
+        self.pushButton_load.setText(QCoreApplication.translate("MainWindow", u"Load", None))
+        self.pushButton_new.setText(QCoreApplication.translate("MainWindow", u"New Field", None))
+        self.helloDes_label.setText(QCoreApplication.translate("MainWindow", u"To create another new file: Ctrl+T or Edit > NewField", None))
         self.menuFile.setTitle(QCoreApplication.translate("MainWindow", u"File", None))
         self.menuEdit.setTitle(QCoreApplication.translate("MainWindow", u"Edit", None))
     # retranslateUi

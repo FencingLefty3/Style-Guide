@@ -7,7 +7,7 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel, QPlainTextEdit,
-    QHBoxLayout, QMainWindow, QMenu, QMenuBar, QScrollArea, QFileDialog,
+    QHBoxLayout, QLineEdit, QMainWindow, QMenu, QMenuBar, QScrollArea, QFileDialog, QColorDialog,
     QSizePolicy, QSpacerItem, QStatusBar, QWidget, QPushButton, QDialog,
     QDialogButtonBox, QVBoxLayout, QListWidget, QListWidgetItem)
 
@@ -28,7 +28,7 @@ class Ui_MainWindow(object):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
         MainWindow.resize(800, 600)
-        palette = QPalette()
+        palette = QPalette() #30466e
         brush = QBrush(QColor(0, 0, 0, 255))
         brush.setStyle(Qt.BrushStyle.SolidPattern)
         palette.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
@@ -157,10 +157,59 @@ class Ui_MainWindow(object):
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         self.gridLayout_2.addItem(self.verticalSpacer, 999, 0, 1, 1)
 
-
         font = QFont()
         font.setPointSize(12)
         font.setBold(True)
+
+        self.frame_hello = QFrame(self.scrollAreaWidgetContents)
+        self.frame_hello.setObjectName(u"frame_hello")
+        self.frame_hello.setMinimumSize(QSize(371, 100))
+        self.frame_hello.setMaximumSize(QSize(500, 100))
+        self.frame_hello.setFrameShape(QFrame.Shape.StyledPanel)
+        self.frame_hello.setFrameShadow(QFrame.Shadow.Raised)
+        self.verticalLayout = QVBoxLayout(self.frame_hello)
+        self.verticalLayout.setObjectName(u"verticalLayout")
+        self.verticalLayout.setContentsMargins(15, 0, 15, 0)
+        self.label_hello = QLabel(self.frame_hello)
+        self.label_hello.setObjectName(u"label_hello")
+        self.label_hello.setFont(font)
+        self.label_hello.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout.addWidget(self.label_hello)
+
+        self.horizontalLayout = QHBoxLayout()
+        self.horizontalLayout.setObjectName(u"horizontalLayout")
+        self.horizontalLayout.setContentsMargins(0, -1, 0, -1)
+        self.horizontalLayout.addStretch()
+        self.pushButton_load = QPushButton(self.frame_hello)
+        self.pushButton_load.setObjectName(u"pushButton_load")
+        self.pushButton_load.setFont(font)
+        self.pushButton_load.setAutoFillBackground(True)
+
+        self.horizontalLayout.addWidget(self.pushButton_load)
+
+        self.pushButton_new = QPushButton(self.frame_hello)
+        self.pushButton_new.setObjectName(u"pushButton_new")
+        self.pushButton_new.setFont(font)
+        self.pushButton_new.setAutoFillBackground(True)
+        
+
+        self.horizontalLayout.addWidget(self.pushButton_new)
+        self.horizontalLayout.addStretch()
+
+
+        self.verticalLayout.addLayout(self.horizontalLayout)
+
+        self.helloDes_label = QLabel(self.frame_hello)
+        self.helloDes_label.setObjectName(u"helloDes_label")
+        self.helloDes_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout.addWidget(self.helloDes_label)
+
+
+        self.gridLayout_2.addWidget(self.frame_hello, 2, 0, 1, 1)
+
+
 
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         
@@ -264,7 +313,10 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionSaveAs.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+Shift+S", None))
 #endif // QT_CONFIG(shortcut)
-        
+        self.label_hello.setText(QCoreApplication.translate("MainWindow", u"Hello!", None))
+        self.pushButton_load.setText(QCoreApplication.translate("MainWindow", u"Load", None))
+        self.pushButton_new.setText(QCoreApplication.translate("MainWindow", u"New Field", None))
+        self.helloDes_label.setText(QCoreApplication.translate("MainWindow", u"To create another new field: Ctrl+T or Edit > NewField", None))
         self.menuFile.setTitle(QCoreApplication.translate("MainWindow", u"File", None))
         self.menuEdit.setTitle(QCoreApplication.translate("MainWindow", u"Edit", None))
     # retranslateUi
@@ -277,11 +329,11 @@ class CustomChoiceDialog(QDialog):
              layout = QVBoxLayout(self)
              layout.addWidget(QLabel(prompt))
 
-             text_input = QPlainTextEdit(self)
+             self.text_input = QPlainTextEdit(self)
              lines = 1
-             line_height = text_input.fontMetrics().lineSpacing()
-             text_input.setMaximumHeight((line_height * lines) + 15)
-             layout.addWidget(text_input)
+             line_height = self.text_input.fontMetrics().lineSpacing()
+             self.text_input.setMaximumHeight((line_height * lines) + 15)
+             layout.addWidget(self.text_input)
 
              self.list_widget = QListWidget()
              for text in items:
@@ -307,7 +359,7 @@ class CustomChoiceDialog(QDialog):
              ]
      def text_value(self):
              return self.text_input.toPlainText()
-             
+ 
 
 class MultiChoiceDialog(QDialog):
 
@@ -341,20 +393,84 @@ class MultiChoiceDialog(QDialog):
                 if self.list_widget.item(i).checkState() == Qt.CheckState.Checked
         ]
 
+class ColorChoiceDialog(QDialog):
+
+    def __init__(self, title, prompt, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.selected_color = QColor()
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(prompt))
+
+        self.text_input = QLineEdit(self)
+        layout.addWidget(self.text_input)
+
+        self.color_button = QPushButton("Choose Color", self)
+        self.color_button.clicked.connect(self.choose_color)
+        layout.addWidget(self.color_button)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        self.ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
+        self.ok_button.setEnabled(False)
+        self.text_input.textChanged.connect(self.update_ok_button)
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+    def choose_color(self):
+        color = QColorDialog.getColor(
+            self.selected_color, self, "Choose Color"
+        )
+        if color.isValid():
+            self.selected_color = color
+            self.color_button.setStyleSheet(
+                f"background-color: {color.name()};"
+            )
+            self.update_ok_button()
+
+    def update_ok_button(self):
+        self.ok_button.setEnabled(
+            bool(self.text_input.text().strip()) and self.selected_color.isValid()
+        )
+
+    def text_value(self):
+        return self.text_input.text()
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
+        self.selected_colors = []
+        self.field_cards = []
+        self.update_empty_state()
 
+        self.ui.pushButton_new.clicked.connect(self.newFrame)
         self.ui.actionNew_Field.triggered.connect(self.newFrame)
         self.ui.actionCustom_Field.triggered.connect(self.newCustomFrame)
         self.ui.actionExit.triggered.connect(self.close)
 
+    def update_empty_state(self):
+        self.ui.frame_hello.setVisible(not self.field_cards)
+
     def addFile(self, card, card_type):
         if card_type == "Colors":
-                print("Selection canceled.")
-                return
+            dialog = ColorChoiceDialog("Add Color", "Color Title:", self)
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                color_entry = {
+                    "title": dialog.text_value().strip(),
+                    "color": dialog.selected_color,
+                }
+                self.selected_colors.append(color_entry)
+                print(
+                    f"Added color: {color_entry['title']} "
+                    f"({color_entry['color'].name()})"
+                )
+            return
 
         card_type_config = CARD_TYPES[card_type]
         file_paths, _ = QFileDialog.getOpenFileNames(
@@ -434,6 +550,9 @@ class MainWindow(QMainWindow):
         card_layout.addLayout(button_row)
         card_layout.addStretch()
 
+        self.field_cards.append(card)
+        self.update_empty_state()
+
         # next free slot in a 2-column grid
         n = getattr(self, "_card_count", 0)
         self._card_count = n + 1
@@ -452,7 +571,7 @@ class MainWindow(QMainWindow):
                 title = dialog.text_value()
                 chosen = dialog.selected_items()
 
-                if not chosen:
+                if not chosen or not title:
                         return
         else:
                 return
@@ -501,10 +620,33 @@ class MainWindow(QMainWindow):
         card_layout.addLayout(button_row)
         card_layout.addStretch()
 
+        self.field_cards.append(card)
+        self.update_empty_state()
+
         # next free slot in a 2-column grid
         n = getattr(self, "_card_count", 0)
         self._card_count = n + 1
         layout.addWidget(card, n // 2, n % 2)
+
+    def newFieldItem(self, card, type, title, value):
+
+        row = QHBoxLayout()
+
+        title_label = QLabel(title, card)
+        title_label.setMinimumWidth(0)
+        title_label.setToolTip(str(value))
+               
+        if type == "Colors":
+
+              color_label = QLabel(str(value), )
+              color_label.autoFillBackground(True)
+              style = color_label.styleSheet()
+              color_label.setStyleSheet(style + f"background: #{str(value)};")
+
+        elif type == "Fonts":
+                pass
+        elif type == "Logos" or type == "Icons" or type == "Graphic":
+                pass
 
 
 if __name__ == "__main__":

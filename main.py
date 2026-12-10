@@ -466,6 +466,9 @@ class MainWindow(QMainWindow):
                     "color": dialog.selected_color,
                 }
                 self.selected_colors.append(color_entry)
+                self.newFieldItem(
+                        card, card_type, color_entry["title"], color_entry["color"].name()
+                )
                 print(
                     f"Added color: {color_entry['title']} "
                     f"({color_entry['color'].name()})"
@@ -512,7 +515,7 @@ class MainWindow(QMainWindow):
 
         card = QFrame(parent)
         card.setMinimumSize(QSize(371, 100))
-        card.setMaximumSize(QSize(500, 100))
+        card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
 
@@ -547,8 +550,11 @@ class MainWindow(QMainWindow):
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
         card_layout.addSpacing(49)
+        card.values_layout = QVBoxLayout()
+        card.values_layout.setContentsMargins(10, 4, 10, 4)
+        card.values_layout.setSpacing(4)
+        card_layout.addLayout(card.values_layout)
         card_layout.addLayout(button_row)
-        card_layout.addStretch()
 
         self.field_cards.append(card)
         self.update_empty_state()
@@ -582,7 +588,7 @@ class MainWindow(QMainWindow):
 
         card = QFrame(parent)
         card.setMinimumSize(QSize(371, 100))
-        card.setMaximumSize(QSize(500, 100))
+        card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
 
@@ -617,8 +623,11 @@ class MainWindow(QMainWindow):
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
         card_layout.addSpacing(49)
+        card.values_layout = QVBoxLayout()
+        card.values_layout.setContentsMargins(10, 4, 10, 4)
+        card.values_layout.setSpacing(4)
+        card_layout.addLayout(card.values_layout)
         card_layout.addLayout(button_row)
-        card_layout.addStretch()
 
         self.field_cards.append(card)
         self.update_empty_state()
@@ -630,25 +639,33 @@ class MainWindow(QMainWindow):
 
     def newFieldItem(self, card, type, title, value):
 
-        row = QHBoxLayout()
+        column = QVBoxLayout()
+        column.setObjectName(u"verticalLayout")
+        column.setContentsMargins(0, -1, 0, -1)
 
-        title_label = QLabel(title, card)
+        title_label = QLabel(str(title), card)
         title_label.setMinimumWidth(0)
         title_label.setToolTip(str(value))
+        column.addWidget(title_label)
                
         if type == "Colors":
 
-              color_label = QLabel(str(value), )
-              color_label.autoFillBackground(True)
-              style = color_label.styleSheet()
-              color_label.setStyleSheet(style + f"background: #{str(value)};")
+                color = QColor(str(value))
+                if not color.isValid():
+                        self.statusBar().showMessage("Invalid color selected", 5000)
+                        return
+
+                color_label = QLabel(color.name(), card)
+                color_label.setAutoFillBackground(True)
+                color_label.setStyleSheet(f"background-color: {color.name()};")
+                column.addWidget(color_label)
 
         elif type == "Fonts":
                 pass
         elif type == "Logos" or type == "Icons" or type == "Graphic":
                 pass
 
-
+        card.values_layout.addLayout(column)
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = MainWindow()

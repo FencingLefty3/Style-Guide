@@ -542,7 +542,6 @@ class MainWindow(QMainWindow):
         card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
-        card.setContentsMargins(10, 4, 10, 4)
         card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(chosen[0]), card)
@@ -575,9 +574,8 @@ class MainWindow(QMainWindow):
         button_row.addWidget(add)
 
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setContentsMargins(10, 49, 10, 10)
         card_layout.setSpacing(0)
-        card_layout.addSpacing(49)
         card.items_widget = QFrame(card)
         card.items_widget.setStyleSheet(
             "background-color: #9ea8ad; border-top-left-radius: 8; "
@@ -625,7 +623,6 @@ class MainWindow(QMainWindow):
         card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
-        card.setContentsMargins(10, 4, 10, 0)
         card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(title), card)
@@ -658,9 +655,8 @@ class MainWindow(QMainWindow):
         button_row.addWidget(add)
 
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setContentsMargins(10, 49, 10, 10)
         card_layout.setSpacing(0)
-        card_layout.addSpacing(49)
         card.items_widget = QFrame(card)
         card.items_widget.setStyleSheet(
             "background-color: #9ea8ad; border-top-left-radius: 8px; "

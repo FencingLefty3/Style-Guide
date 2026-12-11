@@ -166,6 +166,8 @@ class Ui_MainWindow(object):
         self.frame_hello.setMinimumSize(QSize(371, 100))
         self.frame_hello.setMaximumSize(QSize(500, 100))
         self.frame_hello.setFrameShape(QFrame.Shape.StyledPanel)
+        self.frame_hello.setAutoFillBackground(True)
+        self.frame_hello.setStyleSheet("background: #ced3d6; border-radius: 8px")
         self.frame_hello.setFrameShadow(QFrame.Shadow.Raised)
         self.verticalLayout = QVBoxLayout(self.frame_hello)
         self.verticalLayout.setObjectName(u"verticalLayout")
@@ -178,23 +180,45 @@ class Ui_MainWindow(object):
         self.verticalLayout.addWidget(self.label_hello)
 
         self.horizontalLayout = QHBoxLayout()
-        self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.horizontalLayout.setContentsMargins(0, -1, 0, -1)
-        self.horizontalLayout.addStretch()
-        self.pushButton_load = QPushButton(self.frame_hello)
-        self.pushButton_load.setObjectName(u"pushButton_load")
-        self.pushButton_load.setFont(font)
-        self.pushButton_load.setAutoFillBackground(True)
+        self.horizontalLayout.setObjectName("horizontalLayout")
+        self.horizontalLayout.setContentsMargins(0, 0, 0, 0)
+        self.horizontalLayout.setSpacing(8)  # gap between the two buttons
 
-        self.horizontalLayout.addWidget(self.pushButton_load)
+        self.pushButton_load = QPushButton(self.frame_hello)
+        self.pushButton_load.setObjectName("pushButton_load")
+        self.pushButton_load.setFont(font)
+        self.pushButton_load.setSizePolicy(
+        QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed
+        )
+        self.pushButton_load.setStyleSheet("""
+                QPushButton {
+                        text-align: c
+                        enter;
+                        color: white;
+                        background-color: #9ea8ad;
+                        border-radius: 8px;
+                }
+                QPushButton:hover { background-color: #b7c2c7; }
+        """)
 
         self.pushButton_new = QPushButton(self.frame_hello)
-        self.pushButton_new.setObjectName(u"pushButton_new")
+        self.pushButton_new.setObjectName("pushButton_new")
         self.pushButton_new.setFont(font)
-        self.pushButton_new.setAutoFillBackground(True)
-        
+        self.pushButton_new.setSizePolicy(
+        QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed
+        )
+        self.pushButton_new.setStyleSheet("""
+                QPushButton {
+                        text-align: center;
+                        color: white;
+                        background-color: #9ea8ad;
+                        border-radius: 8px;
+                }
+                QPushButton:hover { background-color: #b7c2c7; }
+        """)
 
-        self.horizontalLayout.addWidget(self.pushButton_new)
+        self.horizontalLayout.addWidget(self.pushButton_load, 1)
+        self.horizontalLayout.addWidget(self.pushButton_new, 1)
         self.horizontalLayout.addStretch()
 
 
@@ -518,6 +542,8 @@ class MainWindow(QMainWindow):
         card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
+        card.setContentsMargins(10, 4, 10, 4)
+        card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(chosen[0]), card)
         title.setGeometry(QRect(10, 10, 131, 21))
@@ -527,14 +553,18 @@ class MainWindow(QMainWindow):
         title.setFont(title_font)
 
         add = QPushButton("Add", card)
-        add.setFixedSize(341, 26)
+        add.setFixedHeight(26)
+        add.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         add.setFont(title_font)
         add.setStyleSheet("""
         QPushButton {
                 text-align: center;
                 color: white;
                 background-color: #9ea8ad;
-                border-radius: 4px;
+                border-top-left-radius: 0px;
+                border-top-right-radius: 0px;
+                border-bottom-left-radius: 8px;
+                border-bottom-right-radius: 8px;
         }
         QPushButton:hover { background-color: #b7c2c7; }
         """)
@@ -542,18 +572,22 @@ class MainWindow(QMainWindow):
 
         button_row = QHBoxLayout()
         button_row.setContentsMargins(0, 0, 0, 0)
-        button_row.addStretch()
         button_row.addWidget(add)
-        button_row.addStretch()
 
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
         card_layout.addSpacing(49)
-        card.values_layout = QVBoxLayout()
+        card.items_widget = QFrame(card)
+        card.items_widget.setStyleSheet(
+            "background-color: #9ea8ad; border-top-left-radius: 8; "
+            "border-top-right-radius: 8px; border-bottom-left-radius: 0px; "
+            "border-bottom-right-radius: 0px;"
+        )
+        card.values_layout = QVBoxLayout(card.items_widget)
         card.values_layout.setContentsMargins(10, 4, 10, 4)
-        card.values_layout.setSpacing(4)
-        card_layout.addLayout(card.values_layout)
+        card.values_layout.setSpacing(8)
+        card_layout.addWidget(card.items_widget)
         card_layout.addLayout(button_row)
 
         self.field_cards.append(card)
@@ -591,6 +625,8 @@ class MainWindow(QMainWindow):
         card.setMaximumWidth(500)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
+        card.setContentsMargins(10, 4, 10, 0)
+        card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(title), card)
         title.setGeometry(QRect(10, 10, 131, 21))
@@ -600,14 +636,18 @@ class MainWindow(QMainWindow):
         title.setFont(title_font)
 
         add = QPushButton("Add", card)
-        add.setFixedSize(341, 26)
+        add.setFixedHeight(26)
+        add.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         add.setFont(title_font)
         add.setStyleSheet("""
         QPushButton {
                 text-align: center;
                 color: white;
                 background-color: #9ea8ad;
-                border-radius: 4px;
+                border-top-left-radius: 0px;
+                border-top-right-radius: 0px;
+                border-bottom-left-radius: 8px;
+                border-bottom-right-radius: 8px;
         }
         QPushButton:hover { background-color: #b7c2c7; }
         """)
@@ -615,18 +655,22 @@ class MainWindow(QMainWindow):
 
         button_row = QHBoxLayout()
         button_row.setContentsMargins(0, 0, 0, 0)
-        button_row.addStretch()
         button_row.addWidget(add)
-        button_row.addStretch()
 
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
         card_layout.addSpacing(49)
-        card.values_layout = QVBoxLayout()
+        card.items_widget = QFrame(card)
+        card.items_widget.setStyleSheet(
+            "background-color: #9ea8ad; border-top-left-radius: 8px; "
+            "border-top-right-radius: 8px; border-bottom-left-radius: 0px; "
+            "border-bottom-right-radius: 0px;"
+        )
+        card.values_layout = QVBoxLayout(card.items_widget)
         card.values_layout.setContentsMargins(10, 4, 10, 4)
-        card.values_layout.setSpacing(4)
-        card_layout.addLayout(card.values_layout)
+        card.values_layout.setSpacing(8)
+        card_layout.addWidget(card.items_widget)
         card_layout.addLayout(button_row)
 
         self.field_cards.append(card)
@@ -638,31 +682,74 @@ class MainWindow(QMainWindow):
         layout.addWidget(card, n // 2, n % 2)
 
     def newFieldItem(self, card, type, title, value):
+        
 
         column = QVBoxLayout()
-        column.setObjectName(u"verticalLayout")
-        column.setContentsMargins(0, -1, 0, -1)
+        column.setObjectName("verticalLayout")
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
 
-        title_label = QLabel(str(title), card)
+        font = QFont()
+        font.setPointSize(10)
+        font.setItalic(True)
+
+        title_label = QLabel(str(title), card.items_widget)
         title_label.setMinimumWidth(0)
         title_label.setToolTip(str(value))
+        title_label.setFont(font)
+        title_label.setStyleSheet("padding-left: 4px;")
         column.addWidget(title_label)
-               
-        if type == "Colors":
 
+        if type == "Colors":
                 color = QColor(str(value))
                 if not color.isValid():
                         self.statusBar().showMessage("Invalid color selected", 5000)
                         return
 
-                color_label = QLabel(color.name(), card)
-                color_label.setAutoFillBackground(True)
-                color_label.setStyleSheet(f"background-color: {color.name()};")
-                column.addWidget(color_label)
+                row = QHBoxLayout()
+                row.setObjectName("colorRow")
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+                
+                text_color = "#000000" if color.lightness() > 128 else "#ffffff"
+                color_label = QLabel(color.name(), card.items_widget)
+                color_label.setStyleSheet(
+                        f"background-color: {color.name()}; color: {text_color}; padding: 8px; border-top-left-radius: 8px; border-top-right-radius: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 0;"
+                )
+                row.addWidget(color_label, 1)
+
+                copy = QPushButton("", card.items_widget)
+                copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.EditCopy))
+                copy.setIconSize(QSize(16, 16))
+                copy.setCursor(Qt.CursorShape.PointingHandCursor)
+                copy.setStyleSheet("""
+                QPushButton {
+                        color: #1f2933;
+                        background-color: #ced3d6;
+                        border: none;
+                        border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
+                        padding: 8px;
+                }
+                QPushButton:hover {
+                        background-color: #b7c2c7;
+                }
+                QPushButton:pressed {
+                        background-color: #9aa7ad;
+                }
+                """)
+                copy.clicked.connect(
+                     lambda _checked=False, hexCode = color.name(): (
+                        QApplication.clipboard().setText(f"{hexCode}"),
+                        self.statusBar().showMessage(f"Copied {hexCode}", 3000)
+                     )
+                )
+                row.addWidget(copy)
+
+                column.addLayout(row)
 
         elif type == "Fonts":
                 pass
-        elif type == "Logos" or type == "Icons" or type == "Graphic":
+        elif type in ("Logos", "Icons", "Graphic"):
                 pass
 
         card.values_layout.addLayout(column)

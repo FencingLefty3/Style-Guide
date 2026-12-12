@@ -815,11 +815,22 @@ class MainWindow(QMainWindow):
                         background-color: #9aa7ad;
                 }
                 """)
-                copy.clicked.connect(
-                     lambda _checked=False, url=QUrl.fromLocalFile(value): (
-                          QDesktopServices.openUrl(url),
-                     )
-                )
+                def copy_clicked(
+                        _checked: bool = False, raw_path: str = str(value)
+                ) -> None:
+                        if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier:
+                                path = Path(raw_path).expanduser().resolve()
+                                folder = path if path.is_dir() else path.parent
+                                QDesktopServices.openUrl(
+                                        QUrl.fromLocalFile(str(folder))
+                                )
+                        else:
+                                QDesktopServices.openUrl(
+                                        QUrl.fromLocalFile(raw_path)
+                                )
+
+                copy.clicked.connect(copy_clicked)
+                
                 row.addWidget(copy)
                 column.addLayout(row)
                 

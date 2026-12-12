@@ -150,7 +150,6 @@ class Ui_MainWindow(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollAreaWidgetContents = QWidget()
         self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 782, 528))
         self.gridLayout_2 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_2.setObjectName(u"gridLayout_2")
 
@@ -163,8 +162,10 @@ class Ui_MainWindow(object):
 
         self.frame_hello = QFrame(self.scrollAreaWidgetContents)
         self.frame_hello.setObjectName(u"frame_hello")
-        self.frame_hello.setMinimumSize(QSize(371, 100))
-        self.frame_hello.setMaximumSize(QSize(500, 100))
+        self.frame_hello.setMinimumHeight(100)
+        self.frame_hello.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         self.frame_hello.setFrameShape(QFrame.Shape.StyledPanel)
         self.frame_hello.setAutoFillBackground(True)
         self.frame_hello.setStyleSheet("background: #ced3d6; border-radius: 8px")
@@ -231,13 +232,7 @@ class Ui_MainWindow(object):
         self.verticalLayout.addWidget(self.helloDes_label)
 
 
-        self.gridLayout_2.addWidget(self.frame_hello, 2, 0, 1, 1)
-
-
-
-        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-        
-        self.gridLayout_2.addItem(self.verticalSpacer, 2, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_hello, 0, 0, 1, 1)
 
         self.scrollArea.setWidget(self.scrollAreaWidgetContents)
 
@@ -353,43 +348,52 @@ class Ui_MainWindow(object):
     # retranslateUi
 
 class CustomChoiceDialog(QDialog):
-     def __init__(self, title, prompt, items, parent=None):
-             super().__init__(parent)
-             self.setWindowTitle(title)
-     
-             layout = QVBoxLayout(self)
-             layout.addWidget(QLabel(prompt))
+    def __init__(self, title: str, prompt: str, items: list[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
 
-             self.text_input = QPlainTextEdit(self)
-             lines = 1
-             line_height = self.text_input.fontMetrics().lineSpacing()
-             self.text_input.setMaximumHeight((line_height * lines) + 15)
-             layout.addWidget(self.text_input)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(prompt))
 
-             self.list_widget = QListWidget()
-             for text in items:
-                 item = QListWidgetItem(text)
-                 item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                 item.setCheckState(Qt.CheckState.Unchecked)
-                 self.list_widget.addItem(item)
-             layout.addWidget(self.list_widget)
-     
-             button_box = QDialogButtonBox(
-                 QDialogButtonBox.StandardButton.Ok
-                 | QDialogButtonBox.StandardButton.Cancel
-             )
-             button_box.accepted.connect(self.accept)
-             button_box.rejected.connect(self.reject)
-             layout.addWidget(button_box)
+        self.text_input = QLineEdit(self)
+        layout.addWidget(self.text_input)
 
-     def selected_items(self):
-             return [
-                self.list_widget.item(i).text()
-                for i in range(self.list_widget.count())
-                if self.list_widget.item(i).checkState() == Qt.CheckState.Checked
-             ]
-     def text_value(self):
-             return self.text_input.toPlainText()
+        self.list_widget = QListWidget(self)
+        for text in items:
+            item = QListWidgetItem(text)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            self.list_widget.addItem(item)
+        layout.addWidget(self.list_widget)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+        self.ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
+        self.text_input.textChanged.connect(self._update_ok_state)
+        self.list_widget.itemChanged.connect(self._update_ok_state)
+        self._update_ok_state()
+
+    def _update_ok_state(self, *_) -> None:
+        has_text = bool(self.text_input.text().strip())
+        has_checked = bool(self.selected_items())
+        self.ok_button.setEnabled(has_text and has_checked)
+
+    def selected_items(self) -> list[str]:
+        return [
+            self.list_widget.item(i).text()
+            for i in range(self.list_widget.count())
+            if self.list_widget.item(i).checkState() == Qt.CheckState.Checked
+        ]
+
+    def text_value(self) -> str:
+        return self.text_input.text().strip()
+
  
 
 class MultiChoiceDialog(QDialog):
@@ -417,6 +421,14 @@ class MultiChoiceDialog(QDialog):
         button_box.rejected.connect(self.reject)
         layout.addWidget(button_box)
 
+        self.ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
+        self.list_widget.itemChanged.connect(self._update_ok_state)
+        self._update_ok_state()
+
+    def _update_ok_state(self, *_) -> None:
+        has_checked = bool(self.selected_items())
+        self.ok_button.setEnabled(has_checked)
+
     def selected_items(self):
         return [
                 self.list_widget.item(i).text()
@@ -425,8 +437,7 @@ class MultiChoiceDialog(QDialog):
         ]
 
 class ColorChoiceDialog(QDialog):
-
-    def __init__(self, title, prompt, parent=None):
+    def __init__(self, title: str, prompt: str, parent=None):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.selected_color = QColor()
@@ -446,30 +457,45 @@ class ColorChoiceDialog(QDialog):
             | QDialogButtonBox.StandardButton.Cancel
         )
         self.ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
-        self.ok_button.setEnabled(False)
-        self.text_input.textChanged.connect(self.update_ok_button)
         button_box.accepted.connect(self.accept)
         button_box.rejected.connect(self.reject)
         layout.addWidget(button_box)
 
-    def choose_color(self):
-        color = QColorDialog.getColor(
-            self.selected_color, self, "Choose Color"
+        self.text_input.textChanged.connect(self.update_ok_button)
+        self.update_ok_button()
+
+    def choose_color(self) -> None:
+        initial = (
+            self.selected_color
+            if self.selected_color.isValid()
+            else QColor("white")
         )
+        color = QColorDialog.getColor(initial, self, "Choose Color")
         if color.isValid():
             self.selected_color = color
+            fg = "#000000" if color.lightness() > 128 else "#ffffff"
+            hex_color = color.name()
+            self.color_button.setText(hex_color)
             self.color_button.setStyleSheet(
-                f"background-color: {color.name()};"
+                f"background-color: {hex_color}; color: {fg};"
             )
             self.update_ok_button()
 
-    def update_ok_button(self):
+    def update_ok_button(self, *_) -> None:
         self.ok_button.setEnabled(
-            bool(self.text_input.text().strip()) and self.selected_color.isValid()
+            bool(self.text_input.text().strip())
+            and self.selected_color.isValid()
         )
 
-    def text_value(self):
-        return self.text_input.text()
+    def text_value(self) -> str:
+        return self.text_input.text().strip()
+
+    def color_value(self) -> str | None:
+        return (
+            self.selected_color.name()
+            if self.selected_color.isValid()
+            else None
+        )
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -521,10 +547,10 @@ class MainWindow(QMainWindow):
                     print(f"• {path}")
 
                     if card_type == "Fonts":
-                         title = Path(path).stem
+                         title = Path(path).name
                          self.newFieldItem(card, card_type, title, path)
 
-                    elif card_type in ("Logos", "Icons", "Graphic"):
+                    elif card_type in ("Logos", "Icons", "Graphic", "Image", "File"):
                          title = Path(path).stem
                          self.newFieldItem(card, card_type, title, path)
                          
@@ -532,7 +558,7 @@ class MainWindow(QMainWindow):
                 print("Selection canceled.")
 
     def newFrame(self):
-        self.statusBar().showMessage("New clicked", 3000)
+        
 
         options = ["Fonts", "Colors", "Logos", "Icons", "Graphic"]
 
@@ -542,7 +568,7 @@ class MainWindow(QMainWindow):
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             chosen = dialog.selected_items()
-
+            self.statusBar().showMessage("New clicked", 3000)
             if not chosen:
                 return
         else:
@@ -553,14 +579,14 @@ class MainWindow(QMainWindow):
         layout = self.ui.gridLayout_2
 
         card = QFrame(parent)
-        card.setMinimumSize(QSize(371, 100))
-        card.setMaximumWidth(500)
+        card.setMinimumHeight(100)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
         card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(chosen[0]), card)
-        title.setGeometry(QRect(10, 10, 131, 21))
+        title.setMinimumWidth(0)
         title_font = QFont()
         title_font.setPointSize(12)
         title_font.setBold(True)
@@ -589,7 +615,8 @@ class MainWindow(QMainWindow):
         button_row.addWidget(add)
 
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(10, 49, 10, 10)
+        card_layout.setContentsMargins(10, 10, 10, 10)
+        card_layout.addWidget(title)
         card_layout.setSpacing(0)
         card.items_widget = QFrame(card)
         card.items_widget.setStyleSheet(
@@ -634,14 +661,14 @@ class MainWindow(QMainWindow):
         layout = self.ui.gridLayout_2
 
         card = QFrame(parent)
-        card.setMinimumSize(QSize(371, 100))
-        card.setMaximumWidth(500)
+        card.setMinimumHeight(100)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
         card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
 
         title = QLabel(str(title), card)
-        title.setGeometry(QRect(10, 10, 131, 21))
+        title.setMinimumWidth(0)
         title_font = QFont()
         title_font.setPointSize(12)
         title_font.setBold(True)
@@ -670,7 +697,8 @@ class MainWindow(QMainWindow):
         button_row.addWidget(add)
 
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(10, 49, 10, 10)
+        card_layout.setContentsMargins(10, 10, 10, 10)
+        card_layout.addWidget(title)
         card_layout.setSpacing(0)
         card.items_widget = QFrame(card)
         card.items_widget.setStyleSheet(
@@ -769,7 +797,11 @@ class MainWindow(QMainWindow):
                 if not families:
                      return
 
-                row = QHBoxLayout()
+                font_row = QWidget(card.items_widget)
+                font_row.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
+                )
+                row = QHBoxLayout(font_row)
                 row.setObjectName("colorRow")
                 row.setContentsMargins(0, 0, 0, 0)
                 row.setSpacing(0)
@@ -777,10 +809,15 @@ class MainWindow(QMainWindow):
                 previewFont = QFont(families[0])
                 previewFont.setPointSize(12)
 
-                font_label = QLabel("The quick brown fox jumps over the lazy dog", card.items_widget)
+                font_label = QLabel(
+                        "The quick brown fox jumps over the lazy dog", font_row
+                )
                 font_label.setFont(previewFont)
                 font_label.setWordWrap(True)
                 font_label.setAutoFillBackground(True)
+                font_label.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+                )
                 font_label.setObjectName("fontPreviewLabel")
                 font_label.setStyleSheet("""
                 QLabel#fontPreviewLabel {
@@ -795,10 +832,12 @@ class MainWindow(QMainWindow):
                 """)
                 row.addWidget(font_label, 1)
 
-                copy = QPushButton("", card.items_widget)
+                copy = QPushButton("", font_row)
                 copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.FolderOpen))
                 copy.setIconSize(QSize(16, 16))
-                copy.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+                copy.setSizePolicy(
+                        QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+                )
                 copy.setCursor(Qt.CursorShape.PointingHandCursor)
                 copy.setStyleSheet("""
                 QPushButton {
@@ -832,10 +871,71 @@ class MainWindow(QMainWindow):
                 copy.clicked.connect(copy_clicked)
                 
                 row.addWidget(copy)
+                column.addWidget(font_row)
+
+        elif type == "File":
+                     
+                row = QHBoxLayout()
+                row.setObjectName("colorRow")
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+
+                font = QFont()
+                font.setPointSize(12)
+
+                preview = QLabel(str(value), card.items_widget)
+                preview.setFont(font)
+                preview.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+                )
+                preview.setObjectName("imagePreviewLabel")
+                preview.setStyleSheet("""
+                QLabel#imagePreviewLabel {
+                        background-color: #ced3d6;
+                        color: white;
+                        padding: 8px;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 0;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 0;
+                }
+                """)      
+                row.addWidget(preview)
+
+                copy = QPushButton("", card.items_widget)
+                copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.FolderOpen))
+                copy.setIconSize(QSize(16, 16))
+                copy.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+                copy.setCursor(Qt.CursorShape.PointingHandCursor)
+                copy.setStyleSheet("""
+                QPushButton {
+                        color: #1f2933;
+                        background-color: #ced3d6;
+                        border: none;
+                        border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
+                        padding: 8px;
+                }
+                QPushButton:hover {
+                        background-color: #b7c2c7;
+                }
+                QPushButton:pressed {
+                        background-color: #9aa7ad;
+                }
+                """)
+
+                def open_folder(raw_path: str) -> None:
+                        path = Path(raw_path).expanduser().resolve()
+                        folder = path if path.is_dir() else path.parent
+                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+                copy.clicked.connect(lambda _checked=False, p=str(value): open_folder(p))
+
+
+                row.addWidget(copy)
                 column.addLayout(row)
                 
                 
-        elif type in ("Logos", "Icons", "Graphic"):
+        elif type in ("Logos", "Icons", "Graphic", "Image"):
                 row = QHBoxLayout()
                 row.setObjectName("colorRow")
                 row.setContentsMargins(0, 0, 0, 0)
@@ -843,7 +943,7 @@ class MainWindow(QMainWindow):
 
                 preview = QLabel(card.items_widget)
                 preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                preview.setFixedSize(160, 120)
+                preview.setMinimumHeight(120)
                 preview.setObjectName("imagePreviewLabel")
                 preview.setStyleSheet("""
                 QLabel#imagePreviewLabel {

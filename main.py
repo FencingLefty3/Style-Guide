@@ -2,7 +2,7 @@ from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale,
     QMetaObject, QObject, QPoint, QRect,
     QSize, QTime, QUrl, Qt)
 from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
-    QCursor, QFont, QFontDatabase, QGradient,
+    QCursor, QFont, QFontDatabase, QGradient, QDesktopServices,
     QIcon, QImage, QKeySequence, QLinearGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
@@ -244,9 +244,16 @@ class Ui_MainWindow(object):
         self.gridLayout.addWidget(self.scrollArea, 0, 0, 1, 1)
 
         MainWindow.setCentralWidget(self.centralwidget)
+
+        menuFont = QFont()
+        menuFont.setPointSize(9)
+        menuFont.setBold(True)
+
         self.menubar = QMenuBar(MainWindow)
         self.menubar.setObjectName(u"menubar")
         self.menubar.setGeometry(QRect(0, 0, 800, 33))
+        self.menubar.setStyleSheet("background: #99a3a8")
+        self.menubar.setFont(menuFont)
         self.menuFile = QMenu(self.menubar)
         self.menuFile.setObjectName(u"menuFile")
         self.menuEdit = QMenu(self.menubar)
@@ -509,10 +516,18 @@ class MainWindow(QMainWindow):
 
         if file_paths:
                 self.selected_files = file_paths
-                print(self.selected_files)
-                print(f"Successfully selected {len(file_paths)} file(s):\n")
+                
                 for path in file_paths:
                     print(f"• {path}")
+
+                    if card_type == "Fonts":
+                         title = Path(path).stem
+                         self.newFieldItem(card, card_type, title, path)
+
+                    elif card_type in ("Logos", "Icons", "Graphic"):
+                         title = Path(path).stem
+                         self.newFieldItem(card, card_type, title, path)
+                         
         else:
                 print("Selection canceled.")
 
@@ -744,9 +759,147 @@ class MainWindow(QMainWindow):
                 column.addLayout(row)
 
         elif type == "Fonts":
-                pass
+                font_id = QFontDatabase.addApplicationFont(str(value))
+
+                if font_id == -1:
+                     self.statusBar().showMessage(f"Could not load font: {value}", 5000)
+                     return
+
+                families = QFontDatabase.applicationFontFamilies(font_id)
+                if not families:
+                     return
+
+                row = QHBoxLayout()
+                row.setObjectName("colorRow")
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+
+                previewFont = QFont(families[0])
+                previewFont.setPointSize(12)
+
+                font_label = QLabel("The quick brown fox jumps over the lazy dog", card.items_widget)
+                font_label.setFont(previewFont)
+                font_label.setWordWrap(True)
+                font_label.setAutoFillBackground(True)
+                font_label.setObjectName("fontPreviewLabel")
+                font_label.setStyleSheet("""
+                QLabel#fontPreviewLabel {
+                        background-color: #ced3d6;
+                        color: white;
+                        padding: 8px;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 0;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 0;
+                }
+                """)
+                row.addWidget(font_label, 1)
+
+                copy = QPushButton("", card.items_widget)
+                copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.FolderOpen))
+                copy.setIconSize(QSize(16, 16))
+                copy.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+                copy.setCursor(Qt.CursorShape.PointingHandCursor)
+                copy.setStyleSheet("""
+                QPushButton {
+                        color: #1f2933;
+                        background-color: #ced3d6;
+                        border: none;
+                        border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
+                        padding: 8px;
+                }
+                QPushButton:hover {
+                        background-color: #b7c2c7;
+                }
+                QPushButton:pressed {
+                        background-color: #9aa7ad;
+                }
+                """)
+                copy.clicked.connect(
+                     lambda _checked=False, url=QUrl.fromLocalFile(value): (
+                          QDesktopServices.openUrl(url),
+                     )
+                )
+                row.addWidget(copy)
+                column.addLayout(row)
+                
+                
         elif type in ("Logos", "Icons", "Graphic"):
-                pass
+                row = QHBoxLayout()
+                row.setObjectName("colorRow")
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+
+                preview = QLabel(card.items_widget)
+                preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                preview.setFixedSize(160, 120)
+                preview.setObjectName("imagePreviewLabel")
+                preview.setStyleSheet("""
+                QLabel#imagePreviewLabel {
+                        background-color: #ced3d6;
+                        color: white;
+                        padding: 8px;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 0;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 0;
+                }
+                """)
+
+                pixmap = QPixmap(str(value))
+                if pixmap.isNull():
+                     preview.setText("Preview Unavailable")
+                     preview.setToolTip(str(value))
+                else:
+                     preview.setPixmap(
+                          pixmap.scaled(
+                               preview.size(),
+                               Qt.AspectRatioMode.KeepAspectRatio,
+                               Qt.TransformationMode.SmoothTransformation,
+                          )
+                     )
+                row.addWidget(preview)
+
+                copy = QPushButton("", card.items_widget)
+                copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.FolderOpen))
+                copy.setIconSize(QSize(16, 16))
+                copy.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+                copy.setCursor(Qt.CursorShape.PointingHandCursor)
+                copy.setStyleSheet("""
+                QPushButton {
+                        color: #1f2933;
+                        background-color: #ced3d6;
+                        border: none;
+                        border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
+                        padding: 8px;
+                }
+                QPushButton:hover {
+                        background-color: #b7c2c7;
+                }
+                QPushButton:pressed {
+                        background-color: #9aa7ad;
+                }
+                """)
+
+                def copy_clicked(
+                        _checked: bool = False, raw_path: str = str(value)
+                ) -> None:
+                        if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier:
+                                path = Path(raw_path).expanduser().resolve()
+                                folder = path if path.is_dir() else path.parent
+                                QDesktopServices.openUrl(
+                                        QUrl.fromLocalFile(str(folder))
+                                )
+                        else:
+                                QDesktopServices.openUrl(
+                                        QUrl.fromLocalFile(raw_path)
+                                )
+
+                copy.clicked.connect(copy_clicked)
+
+
+                row.addWidget(copy)
+                column.addLayout(row)
 
         card.values_layout.addLayout(column)
 if __name__ == "__main__":

@@ -168,7 +168,7 @@ class Ui_MainWindow(object):
         )
         self.frame_hello.setFrameShape(QFrame.Shape.StyledPanel)
         self.frame_hello.setAutoFillBackground(True)
-        self.frame_hello.setStyleSheet("background: #ced3d6; border-radius: 8px")
+        self.frame_hello.setStyleSheet("background: #bfc4c7; border-radius: 8px")
         self.frame_hello.setFrameShadow(QFrame.Shadow.Raised)
         self.verticalLayout = QVBoxLayout(self.frame_hello)
         self.verticalLayout.setObjectName(u"verticalLayout")
@@ -260,6 +260,7 @@ class Ui_MainWindow(object):
 
         self.menubar.addAction(self.menuFile.menuAction())
         self.menubar.addAction(self.menuEdit.menuAction())
+        self.menubar.addAction(self.actionNew_Field)
         self.menuFile.addAction(self.actionLoad)
         self.menuFile.addAction(self.actionNew)
         self.menuFile.addSeparator()
@@ -333,8 +334,8 @@ class Ui_MainWindow(object):
         self.actionRedo.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+Y", None))
 #endif // QT_CONFIG(shortcut)
         self.actionSaveAs.setText(QCoreApplication.translate("MainWindow", u"Save As", None))
-#if QT_CONFIG(statustip)
-        
+
+      
 #endif // QT_CONFIG(statustip)
 #if QT_CONFIG(shortcut)
         self.actionSaveAs.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+Shift+S", None))
@@ -544,6 +545,7 @@ class MainWindow(QMainWindow):
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
         self.selected_colors = []
+        self.selected_texts = []
         self.field_cards = []
         self.update_empty_state()
 
@@ -577,18 +579,15 @@ class MainWindow(QMainWindow):
             if dialog.exec() == QDialog.DialogCode.Accepted:
                 choice = dialog.text_value()
                 entry = {
-                        "title": choice.title,
-                        "text": choice.text,
+                        "title": choice["title"],
+                        "text": choice["text"],
                 }
-                self.selected_colors.append(entry)
+                self.selected_texts.append(entry)
                 self.newFieldItem(
                         card,
                         card_type,
                         entry["title"],
                         entry["text"],
-                )
-                self.newFieldItem(
-                        card, card_type, entry.title, entry.text
                 )
                 print(f"Added text: {entry['title']} ({entry['text']})")
                 return
@@ -644,7 +643,7 @@ class MainWindow(QMainWindow):
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
-        card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
+        card.setStyleSheet("background: #bfc4c7; border-radius: 8px;")
 
         title = QLabel(str(chosen[0]), card)
         title.setMinimumWidth(0)
@@ -705,7 +704,7 @@ class MainWindow(QMainWindow):
         options = ["Image", "Text", "File"]
 
         dialog = CustomChoiceDialog(
-                "Create Custom Field", "Choose Field Info:", options, self
+                "Create Custom Field", "Choose Field Title:", options, self
         )
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
@@ -726,7 +725,7 @@ class MainWindow(QMainWindow):
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         card.setFrameShape(QFrame.Shape.StyledPanel)
         card.setFrameShadow(QFrame.Shadow.Raised)
-        card.setStyleSheet("background: #ced3d6; border-radius: 8px;")
+        card.setStyleSheet("background: #bfc4c7; border-radius: 8px;")
 
         title = QLabel(str(title), card)
         title.setMinimumWidth(0)
@@ -825,7 +824,7 @@ class MainWindow(QMainWindow):
                 copy.setStyleSheet("""
                 QPushButton {
                         color: #1f2933;
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         border: none;
                         border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
                         padding: 8px;
@@ -882,7 +881,7 @@ class MainWindow(QMainWindow):
                 font_label.setObjectName("fontPreviewLabel")
                 font_label.setStyleSheet("""
                 QLabel#fontPreviewLabel {
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         color: white;
                         padding: 8px;
                         border-top-left-radius: 8px;
@@ -903,7 +902,7 @@ class MainWindow(QMainWindow):
                 copy.setStyleSheet("""
                 QPushButton {
                         color: #1f2933;
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         border: none;
                         border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
                         padding: 8px;
@@ -934,6 +933,75 @@ class MainWindow(QMainWindow):
                 row.addWidget(copy)
                 column.addWidget(font_row)
 
+        elif type == "Text":
+
+                font_row = QWidget(card.items_widget)
+                font_row.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
+                )
+                row = QHBoxLayout(font_row)
+                row.setObjectName("colorRow")
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+
+                previewFont = QFont()
+                previewFont.setPointSize(12)
+
+                text_label = QLabel(
+                        value, font_row
+                )
+                text_label.setFont(previewFont)
+                text_label.setWordWrap(True)
+                text_label.setAutoFillBackground(True)
+                text_label.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+                )
+                text_label.setObjectName("fontPreviewLabel")
+                text_label.setStyleSheet("""
+                QLabel#fontPreviewLabel {
+                        background-color: #bfc4c7;
+                        color: white;
+                        padding: 8px;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 0;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 0;
+                }
+                """)
+                row.addWidget(text_label, 1)
+
+                copy = QPushButton("", font_row)
+                copy.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.EditCopy))
+                copy.setIconSize(QSize(16, 16))
+                copy.setSizePolicy(
+                        QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+                )
+                copy.setCursor(Qt.CursorShape.PointingHandCursor)
+                copy.setStyleSheet("""
+                QPushButton {
+                        color: #1f2933;
+                        background-color: #bfc4c7;
+                        border: none;
+                        border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
+                        padding: 8px;
+                }
+                QPushButton:hover {
+                        background-color: #b7c2c7;
+                }
+                QPushButton:pressed {
+                        background-color: #9aa7ad;
+                }
+                """)
+                copy.clicked.connect(
+                        lambda _checked=False: (
+                        QApplication.clipboard().setText(f"{value}"),
+                        self.statusBar().showMessage(f"Copied {value}", 3000)
+                        )
+                )
+                
+                row.addWidget(copy)
+                column.addWidget(font_row)
+
         elif type == "File":
                      
                 row = QHBoxLayout()
@@ -952,7 +1020,7 @@ class MainWindow(QMainWindow):
                 preview.setObjectName("imagePreviewLabel")
                 preview.setStyleSheet("""
                 QLabel#imagePreviewLabel {
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         color: white;
                         padding: 8px;
                         border-top-left-radius: 8px;
@@ -971,7 +1039,7 @@ class MainWindow(QMainWindow):
                 copy.setStyleSheet("""
                 QPushButton {
                         color: #1f2933;
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         border: none;
                         border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
                         padding: 8px;
@@ -1009,7 +1077,7 @@ class MainWindow(QMainWindow):
                 preview.setObjectName("imagePreviewLabel")
                 preview.setStyleSheet("""
                 QLabel#imagePreviewLabel {
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         color: white;
                         padding: 8px;
                         border-top-left-radius: 8px;
@@ -1041,7 +1109,7 @@ class MainWindow(QMainWindow):
                 copy.setStyleSheet("""
                 QPushButton {
                         color: #1f2933;
-                        background-color: #ced3d6;
+                        background-color: #bfc4c7;
                         border: none;
                         border-top-left-radius: 0; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 8px;
                         padding: 8px;

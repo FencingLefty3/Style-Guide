@@ -1,4 +1,0 @@
-- [x] Darken light gray for readability.
-- [ ] bug on color picker light text on light bg
-- [x] better intutive app field in menu bar
-- [ ] undo/remove items/fields

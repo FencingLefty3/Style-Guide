@@ -549,6 +549,12 @@ class MainWindow(QMainWindow):
         self.field_cards = []
         self.update_empty_state()
 
+        self.current_path = None
+        self.ui.actionSave.triggered.connect(self.saveFile)
+        self.ui.actionSaveAs.triggered.connect(self.saveFileAs)
+        self.ui.actionLoad.triggered.connect(self.loadSave)
+        self.ui.pushButton_load.clicked.connect(self.loadSave)
+
         self.ui.pushButton_new.clicked.connect(self.newFrame)
         self.ui.actionNew_Field.triggered.connect(self.newFrame)
         self.ui.actionCustom_Field.triggered.connect(self.newCustomFrame)
@@ -556,6 +562,75 @@ class MainWindow(QMainWindow):
 
     def update_empty_state(self):
         self.ui.frame_hello.setVisible(not self.field_cards)
+
+    def createSave(self) -> dict:
+        return {
+             "version": 1,
+             "fields": [card.data for card in self.field_cards],
+        }
+
+    def saveFile(self):
+         if not self.current_path:
+              self.saveFileAs()
+              return
+
+         try:
+              with open(self.current_path, "w", encoding="utf-8") as f:
+                   json.dump(self.createSave(), f, indent=4)
+         except OSError as e:
+              self.statusBar().showMessage(f"Save failed: {e}", 5000)
+              return
+
+         self.statusBar().showMessage(f"Saved {self.current_path}", 3000)
+
+
+    def saveFileAs(self):
+         path, _ = QFileDialog.getSaveFileName(
+              self, "Save Project", "", "StyleSheet Project Files (*.stylPro);;All Files (*)"
+         )
+
+         if path:
+              if not path.lower().endswith(".stylpro"):
+                   path += ".stylPro"
+              self.current_path = path
+              self.saveFile()
+
+    def loadSave(self):
+         path, _ = QFileDialog.getOpenFileName(
+                self, "Load Project", "", "StyleSheet Project Files (*.stylPro);;All Files (*)"
+         )
+
+         if not path:
+              return
+
+         try:
+              with open(path, "r", encoding="utf-8") as f:
+                   data = json.load(f)
+
+                   fields = [
+                        (
+                                field["title"],
+                                field["type"],
+                                [(item["title"], item["value"]) for item in field["items"]],
+                        )
+                        for field in data["fields"]
+                   ]
+         except (OSError, ValueError, KeyError, TypeError) as e:
+              self.statusBar().showMessage(f"Load failed: {e}", 5000)
+              return
+
+         self.clearCards()
+         for title, card_type, items in fields:
+              card = self.createCard(title, card_type)
+              for item_title, value in items:
+                   self.newFieldItem(card, card_type, item_title, value)
+
+         self.current_path = path
+         self.statusBar().showMessage(f"Loaded {path}", 3000)
+         
+                        
+
+
 
     def addFile(self, card, card_type):
         if card_type == "Colors":
@@ -590,7 +665,7 @@ class MainWindow(QMainWindow):
                         entry["text"],
                 )
                 print(f"Added text: {entry['title']} ({entry['text']})")
-                return
+            return
 
         card_type_config = CARD_TYPES[card_type]
         file_paths, _ = QFileDialog.getOpenFileNames(
@@ -617,106 +692,16 @@ class MainWindow(QMainWindow):
         else:
                 print("Selection canceled.")
 
-    def newFrame(self):
-        
-
-        options = ["Fonts", "Colors", "Logos", "Icons", "Graphic"]
-
-        dialog = MultiChoiceDialog(
-            "Select Field Type", "Choose Field Type:", options, self
-        )
-
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            chosen = dialog.selected_items()
-            self.statusBar().showMessage("New clicked", 3000)
-            if not chosen:
-                return
-        else:
-            return
+    def clearCards(self):
+         for card in self.field_cards:
+            self.ui.gridLayout_2.removeWidget(card)
+            card.hide()
+            card.deleteLater()
+         self.field_cards.clear()
+         self.update_empty_state()
 
 
-        parent = self.ui.scrollAreaWidgetContents
-        layout = self.ui.gridLayout_2
-
-        card = QFrame(parent)
-        card.setMinimumHeight(100)
-        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        card.setFrameShape(QFrame.Shape.StyledPanel)
-        card.setFrameShadow(QFrame.Shadow.Raised)
-        card.setStyleSheet("background: #bfc4c7; border-radius: 8px;")
-
-        title = QLabel(str(chosen[0]), card)
-        title.setMinimumWidth(0)
-        title_font = QFont()
-        title_font.setPointSize(12)
-        title_font.setBold(True)
-        title.setFont(title_font)
-
-        add = QPushButton("Add", card)
-        add.setFixedHeight(26)
-        add.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        add.setFont(title_font)
-        add.setStyleSheet("""
-        QPushButton {
-                text-align: center;
-                color: white;
-                background-color: #9ea8ad;
-                border-top-left-radius: 0px;
-                border-top-right-radius: 0px;
-                border-bottom-left-radius: 8px;
-                border-bottom-right-radius: 8px;
-        }
-        QPushButton:hover { background-color: #b7c2c7; }
-        """)
-        add.clicked.connect(lambda _checked=False: self.addFile(card, chosen[0]))
-
-        button_row = QHBoxLayout()
-        button_row.setContentsMargins(0, 0, 0, 0)
-        button_row.addWidget(add)
-
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(10, 10, 10, 10)
-        card_layout.addWidget(title)
-        card_layout.setSpacing(0)
-        card.items_widget = QFrame(card)
-        card.items_widget.setStyleSheet(
-            "background-color: #9ea8ad; border-top-left-radius: 8; "
-            "border-top-right-radius: 8px; border-bottom-left-radius: 0px; "
-            "border-bottom-right-radius: 0px;"
-        )
-        card.values_layout = QVBoxLayout(card.items_widget)
-        card.values_layout.setContentsMargins(10, 4, 10, 4)
-        card.values_layout.setSpacing(8)
-        card_layout.addWidget(card.items_widget)
-        card_layout.addLayout(button_row)
-
-        self.field_cards.append(card)
-        self.update_empty_state()
-
-        # next free slot in a 2-column grid
-        n = getattr(self, "_card_count", 0)
-        self._card_count = n + 1
-        layout.addWidget(card, n // 2, n % 2)
-
-    def newCustomFrame(self):
-        self.statusBar().showMessage("New clicked", 3000)
-
-        options = ["Image", "Text", "File"]
-
-        dialog = CustomChoiceDialog(
-                "Create Custom Field", "Choose Field Title:", options, self
-        )
-
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-                title = dialog.text_value()
-                chosen = dialog.selected_items()
-
-                if not chosen or not title:
-                        return
-        else:
-                return
-
-
+    def createCard(self, title, card_type):
         parent = self.ui.scrollAreaWidgetContents
         layout = self.ui.gridLayout_2
 
@@ -750,7 +735,7 @@ class MainWindow(QMainWindow):
         }
         QPushButton:hover { background-color: #b7c2c7; }
         """)
-        add.clicked.connect(lambda _checked=False: self.addFile(card, chosen[0]))
+        add.clicked.connect(lambda _checked=False: self.addFile(card, card_type))
 
         button_row = QHBoxLayout()
         button_row.setContentsMargins(0, 0, 0, 0)
@@ -771,17 +756,59 @@ class MainWindow(QMainWindow):
         card.values_layout.setSpacing(8)
         card_layout.addWidget(card.items_widget)
         card_layout.addLayout(button_row)
+        card.data = {"title": title.text(), "type": card_type, "items": []}
 
-        self.field_cards.append(card)
-        self.update_empty_state()
 
         # next free slot in a 2-column grid
-        n = getattr(self, "_card_count", 0)
-        self._card_count = n + 1
+        n = len(self.field_cards)
         layout.addWidget(card, n // 2, n % 2)
+        self.field_cards.append(card)
+        self.update_empty_state()
+        return card
+
+    def newFrame(self):
+
+        options = ["Fonts", "Colors", "Logos", "Icons", "Graphic"]
+
+        dialog = MultiChoiceDialog(
+            "Select Field Type", "Choose Field Type:", options, self
+        )
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            chosen = dialog.selected_items()
+           
+            if not chosen:
+                return
+        else:
+            return
+
+
+        for card_type in chosen:
+             self.createCard(card_type, card_type)
+
+    def newCustomFrame(self):
+        
+
+        options = ["Image", "Text", "File"]
+
+        dialog = CustomChoiceDialog(
+                "Create Custom Field", "Choose Field Title:", options, self
+        )
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+                title = dialog.text_value()
+                chosen = dialog.selected_items()
+
+                if not chosen or not title:
+                        return
+        else:
+                return
+
+
+        self.createCard(title, chosen[0])
 
     def newFieldItem(self, card, type, title, value):
-        
+        card.data["items"].append({"title": str(title), "value": str(value)})
 
         column = QVBoxLayout()
         column.setObjectName("verticalLayout")
@@ -1143,6 +1170,7 @@ class MainWindow(QMainWindow):
                 column.addLayout(row)
 
         card.values_layout.addLayout(column)
+        
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = MainWindow()

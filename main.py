@@ -1,5 +1,5 @@
 from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale,
-    QMetaObject, QObject, QPoint, QRect,
+    QMetaObject, QObject, QPoint, QRect, QStandardPaths,
     QSize, QTime, QUrl, Qt)
 from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QCursor, QFont, QFontDatabase, QGradient, QDesktopServices,
@@ -12,6 +12,9 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel, QPlain
     QDialogButtonBox, QVBoxLayout, QListWidget, QListWidgetItem)
 
 import json
+import copy
+import zipfile
+import tempfile
 import sys
 from pathlib import Path
 from PySide6.QtWidgets import (
@@ -125,6 +128,8 @@ class Ui_MainWindow(object):
         self.actionSave.setObjectName(u"actionSave")
         self.actionExport = QAction(MainWindow)
         self.actionExport.setObjectName(u"actionExport")
+        self.actionImport = QAction(MainWindow)
+        self.actionImport.setObjectName(u"actionImport")
         self.actionExit = QAction(MainWindow)
         self.actionExit.setObjectName(u"actionExit")
         self.actionProject_Name = QAction(MainWindow)
@@ -262,6 +267,7 @@ class Ui_MainWindow(object):
         self.menubar.addAction(self.menuEdit.menuAction())
         self.menubar.addAction(self.actionNew_Field)
         self.menuFile.addAction(self.actionLoad)
+        self.menuFile.addAction(self.actionImport)
         self.menuFile.addAction(self.actionNew)
         self.menuFile.addSeparator()
         self.menuFile.addAction(self.actionSave)
@@ -300,6 +306,7 @@ class Ui_MainWindow(object):
         self.actionSave.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+S", None))
 #endif // QT_CONFIG(shortcut)
         self.actionExport.setText(QCoreApplication.translate("MainWindow", u"Export", None))
+        self.actionImport.setText(QCoreApplication.translate("MainWindow", u"Import", None))
         self.actionExit.setText(QCoreApplication.translate("MainWindow", u"Exit", None))
 #if QT_CONFIG(statustip)
         
@@ -550,11 +557,18 @@ class MainWindow(QMainWindow):
         self.update_empty_state()
 
         self.current_path = None
+        self.is_modified = False
+        self._loading = False
+        self.update_window_title()
+
         self.ui.actionSave.triggered.connect(self.saveFile)
         self.ui.actionSaveAs.triggered.connect(self.saveFileAs)
         self.ui.actionLoad.triggered.connect(self.loadSave)
         self.ui.pushButton_load.clicked.connect(self.loadSave)
+        self.ui.actionExport.triggered.connect(self.exportSave)
+        self.ui.actionImport.triggered.connect(self.importSave)
 
+        self.ui.actionNew.triggered.connect(self.newProject)
         self.ui.pushButton_new.clicked.connect(self.newFrame)
         self.ui.actionNew_Field.triggered.connect(self.newFrame)
         self.ui.actionCustom_Field.triggered.connect(self.newCustomFrame)
@@ -562,6 +576,23 @@ class MainWindow(QMainWindow):
 
     def update_empty_state(self):
         self.ui.frame_hello.setVisible(not self.field_cards)
+
+
+    def update_window_title(self):
+         project_name = f"- {Path(self.current_path).stem}" if self.current_path else "Open project"
+         marker = "*" if self.is_modified else ""
+         self.setWindowTitle(f"StyleSheet {project_name}{marker}")
+
+    def mark_modified(self):
+         if not self._loading:
+              self.is_modified = True
+              self.update_window_title()
+
+    def newProject(self):
+         self.clearCards()
+         self.current_path = None
+         self.is_modified = True
+         self.update_window_title()
 
     def createSave(self) -> dict:
         return {
@@ -581,6 +612,8 @@ class MainWindow(QMainWindow):
               self.statusBar().showMessage(f"Save failed: {e}", 5000)
               return
 
+         self.is_modified = False
+         self.update_window_title()
          self.statusBar().showMessage(f"Saved {self.current_path}", 3000)
 
 
@@ -593,15 +626,18 @@ class MainWindow(QMainWindow):
               if not path.lower().endswith(".stylpro"):
                    path += ".stylPro"
               self.current_path = path
+              self.is_modified = False
+              self.update_window_title()
               self.saveFile()
 
-    def loadSave(self):
-         path, _ = QFileDialog.getOpenFileName(
-                self, "Load Project", "", "StyleSheet Project Files (*.stylPro);;All Files (*)"
-         )
-
+    def loadSave(self, path=None):
          if not path:
-              return
+                path, _ = QFileDialog.getOpenFileName(
+                        self, "Load Project", "", "StyleSheet Project Files (*.stylPro);;All Files (*)"
+                )
+
+                if not path:
+                        return
 
          try:
               with open(path, "r", encoding="utf-8") as f:
@@ -626,10 +662,115 @@ class MainWindow(QMainWindow):
                    self.newFieldItem(card, card_type, item_title, value)
 
          self.current_path = path
+         self.is_modified = False
+         self.update_window_title()
          self.statusBar().showMessage(f"Loaded {path}", 3000)
          
-                        
 
+    def importSave(self): 
+        zip_path, _ = QFileDialog.getOpenFileName(
+            self, "Import Project", "", "Compressed StylPro Export (*.zip)"
+        )
+        if not zip_path:
+            return
+
+        dest = Path(QStandardPaths.writableLocation(
+             QStandardPaths.StandardLocation.AppDataLocation
+        )) / "imports"
+
+        try:
+             dest.mkdir(parents=True, exist_ok=True)
+
+             name = Path(zip_path).stem
+
+             folder = Path(tempfile.mkdtemp(prefix=f"{name}_", dir=dest))
+             with zipfile.ZipFile(zip_path) as zf:
+                  zf.extractall(folder)
+
+             manifest = folder / "manifest.json"
+             data = json.loads(manifest.read_text(encoding="utf-8"))
+
+             for field in data["fields"]:
+                  if field["type"] not in ("Text", "Colors"):
+                       for item in field["items"]:
+                            if item["value"].startswith("assets/"):
+                                 item["value"] = str(folder / "assets" / Path(item["value"]).name)
+
+             project = folder / f"{name}.stylPro"
+             project.write_text(json.dumps(data, indent=4), encoding="utf-8")
+             manifest.unlink()
+        except (OSError, ValueError, KeyError, TypeError, AttributeError,
+                RuntimeError, zipfile.BadZipFile) as e:
+             self.statusBar().showMessage(f"Import Failed {e}", 5000)
+             return
+        self.loadSave(str(project))
+
+
+
+    def exportSave(self):
+      path, _ = QFileDialog.getSaveFileName(
+          self,
+          "Export Project",
+          "",
+          "Compressed StylPro Export (*.zip);;All Files (*)",
+      )
+      if not path:
+        return
+
+      if not path.lower().endswith(".zip"):
+        path += ".zip"
+
+      manifest = copy.deepcopy(self.createSave())
+
+      FILE_TYPES = {
+          "File",
+          "Fonts",
+          "Image",
+          "Images",
+          "Logos",
+          "Icons",
+          "Graphic",
+      }
+
+      try:
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+          used_names = set()
+
+          for field in manifest.get("fields", []):
+            if field.get("type") in FILE_TYPES:
+             
+              for item in field.get("items", []):
+             
+                raw_path = item.get("value", "")
+                if not raw_path:
+                  continue
+
+              
+                src_file = Path(raw_path)
+
+                if src_file.is_file():
+                  arc_filename = src_file.name
+                  counter = 1
+                  while arc_filename.lower() in used_names:
+                    arc_filename = f"{src_file.stem}_{counter}{src_file.suffix}"
+                    counter += 1
+                  used_names.add(arc_filename.lower())
+
+                  arc_path = f"assets/{arc_filename}"
+
+                  zf.write(src_file, arcname=arc_path)
+
+                  item["value"] = arc_path
+                else:
+                  print(f"Warning: Missing asset skipped -> {src_file}")
+
+         
+          zf.writestr("manifest.json", json.dumps(manifest, indent=4))
+
+        self.statusBar().showMessage(f"Exported project to {path}", 4000)
+
+      except OSError as e:
+        self.statusBar().showMessage(f"Export failed: {e}", 5000)
 
 
     def addFile(self, card, card_type):
@@ -700,6 +841,48 @@ class MainWindow(QMainWindow):
          self.field_cards.clear()
          self.update_empty_state()
 
+    def deleteCard(self, card):
+         if card not in self.field_cards:
+                return
+
+         self.ui.gridLayout_2.removeWidget(card)
+         self.field_cards.remove(card)
+         card.deleteLater()
+
+         for index, remaining_card in enumerate(self.field_cards):
+              self.ui.gridLayout_2.addWidget(
+                   remaining_card, index // 2, index % 2
+              )
+         self.update_empty_state()
+         self.mark_modified()
+
+    def deleteItem(self, card, item_data, item_layout):
+         item_index = next(
+              (i for i, existing in enumerate(card.data["items"]) if existing is item_data),
+              None,
+         )
+         if item_index is None:
+              return
+
+         card.data["items"].pop(item_index)
+
+         for i in range(card.values_layout.count()):
+              if card.values_layout.itemAt(i).layout() is item_layout:
+                   card.values_layout.takeAt(i)
+                   break
+
+         self._deleteLayoutContents(item_layout)
+         item_layout.deleteLater()
+         self.mark_modified()
+
+    def _deleteLayoutContents(self, layout):
+         while layout.count():
+              item = layout.takeAt(0)
+              if item.widget() is not None:
+                   item.widget().deleteLater()
+              elif item.layout() is not None:
+                   self._deleteLayoutContents(item.layout())
+                   item.layout().deleteLater()
 
     def createCard(self, title, card_type):
         parent = self.ui.scrollAreaWidgetContents
@@ -712,12 +895,43 @@ class MainWindow(QMainWindow):
         card.setFrameShadow(QFrame.Shadow.Raised)
         card.setStyleSheet("background: #bfc4c7; border-radius: 8px;")
 
+        row = QHBoxLayout()
+        row.setObjectName("colorRow")
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+
         title = QLabel(str(title), card)
         title.setMinimumWidth(0)
         title_font = QFont()
         title_font.setPointSize(12)
         title_font.setBold(True)
         title.setFont(title_font)
+
+        row.addWidget(title, 1)
+
+        edit = QPushButton("", card)
+        edit.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.EditDelete))
+        edit.setIconSize(QSize(16, 16))
+        edit.setSizePolicy(
+                QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
+        edit.setCursor(Qt.CursorShape.PointingHandCursor)
+        edit.setStyleSheet("""
+        QPushButton {
+                color: #1f2933;
+                border: none;
+                padding: 8px;
+        }
+        QPushButton:hover {
+                background-color: #b7c2c7;
+        }
+        QPushButton:pressed {
+                background-color: #9aa7ad;
+        }
+        """)
+        edit.clicked.connect(lambda _checked=False: self.deleteCard(card))
+
+        row.addWidget(edit)
 
         add = QPushButton("Add", card)
         add.setFixedHeight(26)
@@ -743,7 +957,7 @@ class MainWindow(QMainWindow):
 
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(10, 10, 10, 10)
-        card_layout.addWidget(title)
+        card_layout.addLayout(row)
         card_layout.setSpacing(0)
         card.items_widget = QFrame(card)
         card.items_widget.setStyleSheet(
@@ -764,6 +978,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(card, n // 2, n % 2)
         self.field_cards.append(card)
         self.update_empty_state()
+        self.mark_modified()
         return card
 
     def newFrame(self):
@@ -808,7 +1023,8 @@ class MainWindow(QMainWindow):
         self.createCard(title, chosen[0])
 
     def newFieldItem(self, card, type, title, value):
-        card.data["items"].append({"title": str(title), "value": str(value)})
+        item_data = {"title": str(title), "value": str(value)}
+        card.data["items"].append(item_data)
 
         column = QVBoxLayout()
         column.setObjectName("verticalLayout")
@@ -819,12 +1035,48 @@ class MainWindow(QMainWindow):
         font.setPointSize(10)
         font.setItalic(True)
 
+        row = QHBoxLayout()
+        row.setObjectName("colorRow")
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+
         title_label = QLabel(str(title), card.items_widget)
         title_label.setMinimumWidth(0)
         title_label.setToolTip(str(value))
         title_label.setFont(font)
         title_label.setStyleSheet("padding-left: 4px;")
-        column.addWidget(title_label)
+       
+        row.addWidget(title_label, 1)
+        
+        edit = QPushButton("", card)
+        edit.setIcon(QIcon.fromTheme(QIcon.ThemeIcon.EditDelete))
+        edit.setIconSize(QSize(12, 12))
+        edit.setSizePolicy(
+                QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
+        edit.setCursor(Qt.CursorShape.PointingHandCursor)
+        edit.setStyleSheet("""
+        QPushButton {
+                color: #1f2933;
+               
+                border: none;
+                padding: 8px;
+        }
+        QPushButton:hover {
+                background-color: #b7c2c7;
+        }
+        QPushButton:pressed {
+                background-color: #9aa7ad;
+        }
+        """)
+        edit.clicked.connect(
+        lambda _checked=False, c=card, data=item_data, item_layout=column:
+                self.deleteItem(c, data, item_layout)
+        )
+
+        row.addWidget(edit)
+        column.addLayout(row)
+        
 
         if type == "Colors":
                 color = QColor(str(value))
@@ -1169,10 +1421,12 @@ class MainWindow(QMainWindow):
                 row.addWidget(copy)
                 column.addLayout(row)
 
+        self.mark_modified()
         card.values_layout.addLayout(column)
         
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    app.setApplicationName("StyleSheet")
     window = MainWindow()
     icon_path = Path(__file__).resolve().parent / "Logo.ico"
     window.setWindowIcon(QIcon(str(icon_path)))

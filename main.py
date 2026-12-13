@@ -394,7 +394,48 @@ class CustomChoiceDialog(QDialog):
     def text_value(self) -> str:
         return self.text_input.text().strip()
 
- 
+class TextChoiceDialog(QDialog):
+    def __init__(self, title: str, prompt1: str, prompt2: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(prompt1))
+
+        self.title_input = QLineEdit(self)
+        layout.addWidget(self.title_input)
+
+        layout.addWidget(QLabel(prompt2))
+
+        self.text_input = QLineEdit(self)
+        layout.addWidget(self.text_input)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+        self.ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
+        self.title_input.textChanged.connect(self._update_ok_state)
+        self.text_input.textChanged.connect(self._update_ok_state)
+        
+        self._update_ok_state()
+
+    def _update_ok_state(self, *_) -> None:
+        has_title = bool(self.title_input.text().strip())
+        has_text = bool(self.text_input.text().strip())
+        self.ok_button.setEnabled(has_text and has_title)
+
+    def text_value(self) -> dict[str, str]:
+        title = self.title_input.text().strip()
+        text = self.text_input.text().strip()
+        return {
+            "title": title,
+            "text": text,
+        }
 
 class MultiChoiceDialog(QDialog):
 
@@ -531,6 +572,26 @@ class MainWindow(QMainWindow):
                     f"({color_entry['color'].name()})"
                 )
             return
+        elif card_type == "Text":
+            dialog = TextChoiceDialog("Add Text Item", "Title:", "Content:", self)
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                choice = dialog.text_value()
+                entry = {
+                        "title": choice.title,
+                        "text": choice.text,
+                }
+                self.selected_colors.append(entry)
+                self.newFieldItem(
+                        card,
+                        card_type,
+                        entry["title"],
+                        entry["text"],
+                )
+                self.newFieldItem(
+                        card, card_type, entry.title, entry.text
+                )
+                print(f"Added text: {entry['title']} ({entry['text']})")
+                return
 
         card_type_config = CARD_TYPES[card_type]
         file_paths, _ = QFileDialog.getOpenFileNames(
@@ -944,6 +1005,7 @@ class MainWindow(QMainWindow):
                 preview = QLabel(card.items_widget)
                 preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 preview.setMinimumHeight(120)
+                preview.setMinimumWidth(0)
                 preview.setObjectName("imagePreviewLabel")
                 preview.setStyleSheet("""
                 QLabel#imagePreviewLabel {

@@ -568,6 +568,12 @@ class MainWindow(QMainWindow):
         self.field_cards = []
         self.update_empty_state()
 
+        self.settings = QSettings("StyleSheet", "StyleSheet")
+        self.recent_menu = QMenu("Open Recent", self)
+        self.recent_menu.setToolTipsVisible(True)
+        self.recent_menu.aboutToShow.connect(self.update_recent_menu)
+        self.ui.menuFile.insertMenu(self.ui.actionImport, self.recent_menu)
+
         self.current_path = None
         self.is_modified = False
         self._loading = False
@@ -609,6 +615,27 @@ class MainWindow(QMainWindow):
          self.is_modified = True
          self.update_window_title()
 
+    def add_recent(self, path):
+         path = str(Path(path).resolve())
+         files = self.settings.value("recent_files", [], type=list)
+         files = [path] + [p for p in files if p != path]
+         self.settings.setValue("recent_files", files[:5])
+
+    def update_recent_menu(self):
+         self.recent_menu.clear()
+         files = self.settings.value("recent_files", [], type=list)
+         files = [p for p in files if p != Path(p).is_file()]
+
+         if not files:
+              self.recent_menu.addAction("No recent projects").setEnabled(False)
+              return
+        
+         for path in files:
+                action = self.recent_menu.addAction(Path(path).name.replace("&", "&&"))
+                action.setToolTip(path)
+                action.triggered.connect(lambda _checked=False, p=path: self.loadSave(p))
+
+
     def createSave(self) -> dict:
         return {
              "version": 1,
@@ -628,6 +655,7 @@ class MainWindow(QMainWindow):
               return
 
          self.is_modified = False
+         self.add_recent(self.current_path)
          self.update_window_title()
          self.statusBar().showMessage(f"Saved {self.current_path}", 3000)
 
@@ -677,6 +705,7 @@ class MainWindow(QMainWindow):
                    self.newFieldItem(card, card_type, item_title, value)
 
          self.current_path = path
+         self.add_recent(self.current_path)
          self.is_modified = False
          self.update_window_title()
          self.statusBar().showMessage(f"Loaded {path}", 3000)

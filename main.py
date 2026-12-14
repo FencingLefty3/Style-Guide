@@ -1584,5 +1584,7 @@ if __name__ == "__main__":
     window.setWindowIcon(QIcon(str(icon_path)))
     window.setWindowTitle("StyleSheet")
     window.show()
+    if len(sys.argv) > 1:
+        window.loadSave(sys.argv[1])
     sys.exit(app.exec())
 

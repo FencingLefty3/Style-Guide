@@ -1,9 +1,9 @@
-from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale,
-    QMetaObject, QObject, QPoint, QRect, QStandardPaths,
+from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale, QSettings,
+    QMetaObject, QObject, QPoint, QRect, QStandardPaths, QFile, QIODevice,
     QSize, QTime, QUrl, Qt)
 from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QCursor, QFont, QFontDatabase, QGradient, QDesktopServices,
-    QIcon, QImage, QKeySequence, QLinearGradient,
+    QIcon, QImage, QKeySequence, QLinearGradient, QPageSize, QPdfWriter, QTextDocument,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel, QPlainTextEdit,
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QLabel, QPlain
     QDialogButtonBox, QVBoxLayout, QListWidget, QListWidgetItem)
 
 import json
+import html
 import copy
 import zipfile
 import tempfile
@@ -128,6 +129,8 @@ class Ui_MainWindow(object):
         self.actionSave.setObjectName(u"actionSave")
         self.actionExport = QAction(MainWindow)
         self.actionExport.setObjectName(u"actionExport")
+        self.actionPDF = QAction(MainWindow)
+        self.actionPDF.setObjectName(u"actionPDF")
         self.actionImport = QAction(MainWindow)
         self.actionImport.setObjectName(u"actionImport")
         self.actionExit = QAction(MainWindow)
@@ -136,6 +139,8 @@ class Ui_MainWindow(object):
         self.actionProject_Name.setObjectName(u"actionProject_Name")
         self.actionNew_Field = QAction(MainWindow)
         self.actionNew_Field.setObjectName(u"actionNew_Field")
+        self.actionTo_PDF = QAction(MainWindow)
+        self.actionTo_PDF.setObjectName(u"actionTo_PDF")
         self.actionCustom_Field = QAction(MainWindow)
         self.actionCustom_Field.setObjectName(u"actionCustom_Field")
         self.actionUndo = QAction(MainWindow)
@@ -256,6 +261,7 @@ class Ui_MainWindow(object):
         self.menubar.setFont(menuFont)
         self.menuFile = QMenu(self.menubar)
         self.menuFile.setObjectName(u"menuFile")
+        self.menuFile.setToolTipsVisible(True)
         self.menuEdit = QMenu(self.menubar)
         self.menuEdit.setObjectName(u"menuEdit")
         MainWindow.setMenuBar(self.menubar)
@@ -266,6 +272,7 @@ class Ui_MainWindow(object):
         self.menubar.addAction(self.menuFile.menuAction())
         self.menubar.addAction(self.menuEdit.menuAction())
         self.menubar.addAction(self.actionNew_Field)
+        self.menubar.addAction(self.actionTo_PDF)
         self.menuFile.addAction(self.actionLoad)
         self.menuFile.addAction(self.actionImport)
         self.menuFile.addAction(self.actionNew)
@@ -273,6 +280,7 @@ class Ui_MainWindow(object):
         self.menuFile.addAction(self.actionSave)
         self.menuFile.addAction(self.actionSaveAs)
         self.menuFile.addAction(self.actionExport)
+        self.menuFile.addAction(self.actionPDF)
         self.menuFile.addSeparator()
         self.menuFile.addAction(self.actionExit)
         self.menuEdit.addAction(self.actionProject_Name)
@@ -306,6 +314,8 @@ class Ui_MainWindow(object):
         self.actionSave.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+S", None))
 #endif // QT_CONFIG(shortcut)
         self.actionExport.setText(QCoreApplication.translate("MainWindow", u"Export", None))
+        self.actionPDF.setText(QCoreApplication.translate("MainWindow", u"To PDF", None))
+        self.actionPDF.setToolTip(QCoreApplication.translate("MainWindow", "Create PDF style guide.", None))
         self.actionImport.setText(QCoreApplication.translate("MainWindow", u"Import", None))
         self.actionExit.setText(QCoreApplication.translate("MainWindow", u"Exit", None))
 #if QT_CONFIG(statustip)
@@ -318,6 +328,7 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(statustip)
 #endif // QT_CONFIG(statustip)
         self.actionNew_Field.setText(QCoreApplication.translate("MainWindow", u"New Field", None))
+        self.actionTo_PDF.setText(QCoreApplication.translate("MainWindow", u"Generate Style Guide", None))
 #if QT_CONFIG(statustip)
         self.actionNew_Field.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+T", None))
         self.actionCustom_Field.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+Shift+T", None))
@@ -450,6 +461,7 @@ class MultiChoiceDialog(QDialog):
     def __init__(self, title, prompt, items, parent=None):
         super().__init__(parent)
         self.setWindowTitle(title)
+        
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(prompt))
@@ -560,6 +572,9 @@ class MainWindow(QMainWindow):
         self.is_modified = False
         self._loading = False
         self.update_window_title()
+
+        self.ui.actionPDF.triggered.connect(self.exportPdf)
+        self.ui.actionTo_PDF.triggered.connect(self.exportPdf)
 
         self.ui.actionSave.triggered.connect(self.saveFile)
         self.ui.actionSaveAs.triggered.connect(self.saveFileAs)
@@ -772,6 +787,114 @@ class MainWindow(QMainWindow):
       except OSError as e:
         self.statusBar().showMessage(f"Export failed: {e}", 5000)
 
+
+    def exportPdf(self):
+         if not self.current_path:
+              self.statusBar().showMessage(f"No Project to Export", 5000)
+              return
+         
+         path, _ = QFileDialog.getSaveFileName(
+              self, "Export Style Guide", "", "PDF File (*.pdf)"
+         )
+
+         if not path:
+              return
+         if not path.lower().endswith(".pdf"):
+                path += ".pdf"
+
+         doc = QTextDocument()
+         name = Path(self.current_path).stem if self.current_path else "Untitled"
+         parts = [f"<h1>{html.escape(name)} Style Guide</h1>"]
+
+         cards = []
+         for i, field in enumerate(self.createSave()["fields"]):
+              start = len(parts)
+              parts.append(f"<h2>{html.escape(field['title'])}</h2>")
+              for j, item in enumerate(field["items"]):
+                   value = item["value"]
+                   parts.append(f"<h4>{html.escape(item['title'])}</h4>")
+
+                   type = field["type"]
+
+                   if type == "Colors":
+                        c = QColor(value)
+                        k = c.toCmyk()
+                        channels = (k.cyan(), k.magenta(), k.yellow(), k.black())
+                        cmyk = "/".join(str(round(channel * 100 / 255)) for channel in channels)
+
+                        swatch = QImage(260, 60, QImage.Format.Format_RGB32)
+                        swatch.fill(c)
+                        key = f"swatch_{i}_{j}"
+                        doc.addResource(
+                                QTextDocument.ResourceType.ImageResource, QUrl(key), swatch
+                        )
+                        parts.append(
+                                f"<p><img src='{key}' width='260' height='60'><br>"
+                                f"HEX {c.name().upper()}<br>"
+                                f"RGB {c.red()}, {c.green()}, {c.blue()}<br>"
+                                f"CMYK {cmyk} (approx.)</p>"
+                        )
+
+                   elif type == "Text":
+                        parts.append(f"<p>{html.escape(value)}</p>")
+
+                   elif type == "Fonts":
+                        font_id = QFontDatabase.addApplicationFont(value)
+                        families = QFontDatabase.applicationFontFamilies(font_id)
+                        if families:
+                             family = html.escape(families[0])
+                             parts.append(
+                                  f"<p style=\"font-family:'{family}'; font-size:18px;\">"
+                                  f"Aa<br>"
+                                  f"Bb</p>"
+                             )
+                        else:
+                             parts.append("<p>Font file not found</p>")
+
+                   elif type == "File":
+                        parts.append(f"<p>{html.escape(Path(value).name)}</p>")
+
+                   else:
+                        image = QImage(value)
+                        if image.isNull():
+                             parts.append("<p>Image Unavailable</p>")
+                             continue
+                        key = f"img_{i}_{j}"
+                        doc.addResource(
+                             QTextDocument.ResourceType.ImageResource, QUrl(key), image
+                        )
+                        scale = min(1, 260 / image.width(), 200 / image.height())
+                        parts.append(
+                             f"<p><img src='{key}' width='{int(image.width() * scale)}' "
+                             f"height='{int(image.height() * scale)}'></p>"
+                        )
+
+              cards.append("".join(parts[start:]))
+              del parts[start:]
+
+         parts.append("<table width='100%' cellspacing='0' cellpadding='20'>")
+         for n in range(0, len(cards), 2):
+                right = cards[n + 1] if n + 1 < len(cards) else ""
+                parts.append(
+                        f"<tr><td width='50%'>{cards[n]}</td>"
+                        f"<td width='50%'>{right}</td></tr>"
+                )
+         parts.append("</table>")
+
+         file = QFile(path)
+         if not file.open(QIODevice.OpenModeFlag.WriteOnly):
+              self.statusBar().showMessage(f"PDF failed: {file.errorString()}", 5000)
+              return
+
+         writer = QPdfWriter(file)
+         writer.setPageSize(QPageSize(QPageSize.PageSizeId.Letter))
+         writer.setResolution(96)
+         doc.setHtml("".join(parts))
+         doc.print_(writer)
+         del writer
+         file.close()
+
+         self.statusBar().showMessage(f"Saved {path}", 4000)
 
     def addFile(self, card, card_type):
         if card_type == "Colors":

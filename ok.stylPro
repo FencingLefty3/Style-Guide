@@ -1,0 +1,59 @@
+{
+    "version": 1,
+    "fields": [
+        {
+            "title": "Colors",
+            "type": "Colors",
+            "items": [
+                {
+                    "title": "test",
+                    "value": "#55ff7f"
+                },
+                {
+                    "title": "test2",
+                    "value": "#55557f"
+                }
+            ]
+        },
+        {
+            "title": "file",
+            "type": "File",
+            "items": [
+                {
+                    "title": "form",
+                    "value": "E:/JLN-LPTP/ProjectsMain/Terra/Style Guide/form.ui"
+                }
+            ]
+        },
+        {
+            "title": "Fonts",
+            "type": "Fonts",
+            "items": [
+                {
+                    "title": "ad585708510478a8-s.p.ttf",
+                    "value": "C:/Users/Rumfo.JULIEN-LPTP/Downloads/f1fonts/f1fonts/2024/ttf conversion/ad585708510478a8-s.p.ttf"
+                }
+            ]
+        },
+        {
+            "title": "txt",
+            "type": "Text",
+            "items": [
+                {
+                    "title": "title",
+                    "value": "things are ok"
+                }
+            ]
+        },
+        {
+            "title": "Logos",
+            "type": "Logos",
+            "items": [
+                {
+                    "title": "Logo",
+                    "value": "E:/JLN-LPTP/ProjectsMain/Terra/Style Guide/Logo.ico"
+                }
+            ]
+        }
+    ]
+}
